@@ -13,7 +13,7 @@ import {
 import MapView, { Callout, Marker, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { colors } from './src/theme/tokens';
-import { ActionButton, BrandMark, StatusTag } from './src/components/ui';
+import { ActionButton, BrandMark, ChoiceChip, StatusTag } from './src/components/ui';
 
 type Store = {
   id: string;
@@ -352,8 +352,8 @@ export default function App() {
         </View>
         <View style={styles.sortRow}>
           <Text style={styles.sortCaption}>Ordina per</Text>
-          {!catalogMode && <Pressable onPress={() => setSortMode('price')} style={[styles.sortOption, sortMode === 'price' && styles.sortOptionActive]}><Text style={[styles.sortOptionText, sortMode === 'price' && styles.sortOptionTextActive]}>Prezzo</Text></Pressable>}
-          <Pressable onPress={() => setSortMode('distance')} style={[styles.sortOption, sortMode === 'distance' && styles.sortOptionActive]}><Text style={[styles.sortOptionText, sortMode === 'distance' && styles.sortOptionTextActive]}>Distanza</Text></Pressable>
+          {!catalogMode && <ChoiceChip label="Prezzo" active={sortMode === 'price'} onPress={() => setSortMode('price')} />}
+          <ChoiceChip label="Distanza" active={sortMode === 'distance'} onPress={() => setSortMode('distance')} />
         </View>
         {loading ? (
           <View style={styles.statusRow}><ActivityIndicator color={colors.green} /><Text style={styles.statusText}>{message}</Text></View>
