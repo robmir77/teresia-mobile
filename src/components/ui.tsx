@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radii, spacing } from '../theme/tokens';
 
@@ -49,6 +49,30 @@ export function ChoiceChip({ label, active = false, onPress }: { label: string; 
   );
 }
 
+export function InlineStatus({ message, tone = 'info', busy = false }: { message: string; tone?: 'info' | 'warning' | 'error'; busy?: boolean }) {
+  const toneStyle = tone === 'error' ? styles.inlineError : tone === 'warning' ? styles.inlineWarning : styles.inlineInfo;
+  return (
+    <View accessibilityLiveRegion="polite" style={[styles.inlineStatus, toneStyle]}>
+      {busy && <ActivityIndicator size="small" color={colors.greenDark} />}
+      <Text style={styles.inlineStatusText}>{message}</Text>
+    </View>
+  );
+}
+
+export function StoreResultCard({ leading, title, subtitle, meta, price, selected = false, onPress }: { leading: ReactNode; title: string; subtitle: string; meta: string; price?: string; selected?: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [styles.storeResultCard, selected && styles.storeResultSelected, pressed && styles.pressed]}>
+      {leading}
+      <View style={styles.storeResultCopy}>
+        <Text style={styles.storeResultTitle} numberOfLines={1}>{title}</Text>
+        <Text style={styles.storeResultSubtitle} numberOfLines={2}>{subtitle}</Text>
+        <Text style={styles.storeResultMeta}>{meta}</Text>
+      </View>
+      {price ? <Text style={styles.storeResultPrice}>{price}</Text> : null}
+    </Pressable>
+  );
+}
+
 export function StatusTag({ label, tone = 'green' }: { label: string; tone?: 'green' | 'orange' | 'navy' }) {
   return (
     <View style={[styles.statusTag, tone === 'orange' ? styles.orangeTag : tone === 'navy' ? styles.navyTag : styles.greenTag]}>
@@ -76,6 +100,18 @@ const styles = StyleSheet.create({
   choiceChipActive: { backgroundColor: colors.green },
   choiceChipText: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
   choiceChipTextActive: { color: colors.white },
+  inlineStatus: { minHeight: 44, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  inlineInfo: { backgroundColor: colors.surfaceSoft },
+  inlineWarning: { backgroundColor: colors.orangeSoft },
+  inlineError: { backgroundColor: '#FDECEC' },
+  inlineStatusText: { flex: 1, color: colors.textSecondary, fontSize: 12, lineHeight: 18 },
+  storeResultCard: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radii.sm },
+  storeResultSelected: { backgroundColor: colors.greenSoft },
+  storeResultCopy: { flex: 1, paddingRight: spacing.xs },
+  storeResultTitle: { color: colors.text, fontSize: 13, fontWeight: '800' },
+  storeResultSubtitle: { color: colors.muted, fontSize: 11, marginTop: 3 },
+  storeResultMeta: { color: colors.greenDark, fontSize: 10, fontWeight: '800', marginTop: 3 },
+  storeResultPrice: { color: colors.greenDark, fontWeight: '900', fontSize: 16 },
   statusTag: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: radii.sm, alignSelf: 'flex-start' },
   greenTag: { backgroundColor: colors.greenSoft },
   orangeTag: { backgroundColor: colors.orangeSoft },
