@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import MapView, { Callout, Marker, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
-import Constants from 'expo-constants';
 
 type Store = {
   id: string;
@@ -48,7 +47,7 @@ const MILAN: Region = {
   longitudeDelta: 0.075,
 };
 
-const API_BASE_URL = String(Constants.expoConfig?.extra?.apiBaseUrl ?? '').replace(/\/$/, '');
+const API_BASE_URL = String(process.env.EXPO_PUBLIC_API_BASE_URL ?? '').replace(/\/$/, '');
 
 export default function App() {
   const [query, setQuery] = useState('');
