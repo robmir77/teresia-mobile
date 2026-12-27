@@ -20,3 +20,7 @@ jobs:
         run: npm run typecheck
       - name: Expo Doctor
         run: npm run doctor
+      - name: Android JavaScript export
+        run: npx expo export --platform android
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high
