@@ -1,0 +1,75 @@
+import React from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { colors, radii, spacing } from '../theme/tokens';
+
+type ActionButtonProps = {
+  label: string;
+  onPress: (event: GestureResponderEvent) => void;
+  disabled?: boolean;
+  loading?: boolean;
+  variant?: 'primary' | 'secondary';
+  style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
+};
+
+export function ActionButton({ label, onPress, disabled = false, loading = false, variant = 'primary', style, accessibilityLabel }: ActionButtonProps) {
+  const secondary = variant === 'secondary';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      disabled={disabled || loading}
+      onPress={onPress}
+      style={({ pressed }) => [styles.actionButton, secondary ? styles.secondaryButton : styles.primaryButton, (disabled || loading) && styles.disabled, pressed && !disabled && !loading && styles.pressed, style]}
+    >
+      {loading ? <ActivityIndicator color={secondary ? colors.greenDark : colors.white} /> : <Text style={secondary ? styles.secondaryLabel : styles.primaryLabel}>{label}</Text>}
+    </Pressable>
+  );
+}
+
+export function BrandMark({ size = 42 }: { size?: number }) {
+  return (
+    <View accessibilityRole="image" accessibilityLabel="Teresia" style={[styles.brandMark, { width: size, height: size, borderRadius: size * 0.32 }]}>
+      <View style={[styles.brandPin, { width: size * 0.53, height: size * 0.53, borderRadius: size * 0.27 }]}>
+        <View style={[styles.brandPinCore, { width: size * 0.19, height: size * 0.19, borderRadius: size * 0.1 }]} />
+      </View>
+      <View style={[styles.brandCart, { width: size * 0.44 }]} />
+      <View style={[styles.brandWheel, styles.brandWheelLeft]} />
+      <View style={[styles.brandWheel, styles.brandWheelRight]} />
+    </View>
+  );
+}
+
+export function StatusTag({ label, tone = 'green' }: { label: string; tone?: 'green' | 'orange' | 'navy' }) {
+  return (
+    <View style={[styles.statusTag, tone === 'orange' ? styles.orangeTag : tone === 'navy' ? styles.navyTag : styles.greenTag]}>
+      <Text style={[styles.statusTagText, tone === 'orange' ? styles.orangeTagText : tone === 'navy' ? styles.navyTagText : styles.greenTagText]}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  actionButton: { minHeight: 48, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md },
+  primaryButton: { backgroundColor: colors.green },
+  secondaryButton: { backgroundColor: colors.greenSoft },
+  primaryLabel: { color: colors.white, fontWeight: '800', fontSize: 12 },
+  secondaryLabel: { color: colors.greenDark, fontWeight: '800', fontSize: 12 },
+  disabled: { opacity: 0.62 },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
+  brandMark: { backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  brandPin: { backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '45deg' }], marginTop: -4 },
+  brandPinCore: { backgroundColor: colors.white },
+  brandCart: { height: 3, backgroundColor: colors.orange, borderRadius: 2, position: 'absolute', bottom: 10, left: '28%' },
+  brandWheel: { position: 'absolute', width: 4, height: 4, borderRadius: 2, backgroundColor: colors.orange, bottom: 6 },
+  brandWheelLeft: { left: '32%' },
+  brandWheelRight: { right: '32%' },
+  statusTag: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: radii.sm, alignSelf: 'flex-start' },
+  greenTag: { backgroundColor: colors.greenSoft },
+  orangeTag: { backgroundColor: colors.orangeSoft },
+  navyTag: { backgroundColor: '#EAF0F7' },
+  statusTagText: { fontSize: 10, fontWeight: '900' },
+  greenTagText: { color: colors.greenDark },
+  orangeTagText: { color: '#A85A00' },
+  navyTagText: { color: colors.navy },
+});
