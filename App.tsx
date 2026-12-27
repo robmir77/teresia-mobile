@@ -270,7 +270,7 @@ export default function App() {
             onSubmitEditing={search}
             returnKeyType="search"
             placeholder="Cerca un prodotto, una marca…"
-            placeholderTextColor="colors.placeholder"
+            placeholderTextColor={colors.placeholder}
             style={styles.searchInput}
             accessibilityLabel="Cerca un prodotto"
           />
@@ -281,10 +281,10 @@ export default function App() {
           )}
         </View>
         <Pressable onPress={search} disabled={loading} style={[styles.searchButton, loading && styles.disabled]}>
-          {loading && !catalogMode ? <ActivityIndicator color="colors.white" /> : <Text style={styles.searchButtonText}>Cerca prezzi</Text>}
+          {loading && !catalogMode ? <ActivityIndicator color={colors.white} /> : <Text style={styles.searchButtonText}>Cerca prezzi</Text>}
         </Pressable>
         <Pressable onPress={searchNearbyStores} disabled={loading} style={[styles.catalogButton, loading && styles.disabled]}>
-          {loading && catalogMode ? <ActivityIndicator color="colors.greenDark" /> : <Text style={styles.catalogButtonText}>Negozi</Text>}
+          {loading && catalogMode ? <ActivityIndicator color={colors.greenDark} /> : <Text style={styles.catalogButtonText}>Negozi</Text>}
         </Pressable>
       </View>
 
@@ -359,7 +359,7 @@ export default function App() {
           <Pressable onPress={() => setSortMode('distance')} style={[styles.sortOption, sortMode === 'distance' && styles.sortOptionActive]}><Text style={[styles.sortOptionText, sortMode === 'distance' && styles.sortOptionTextActive]}>Distanza</Text></Pressable>
         </View>
         {loading ? (
-          <View style={styles.statusRow}><ActivityIndicator color="colors.green" /><Text style={styles.statusText}>{message}</Text></View>
+          <View style={styles.statusRow}><ActivityIndicator color={colors.green} /><Text style={styles.statusText}>{message}</Text></View>
         ) : catalogMode && selectedCatalogStore ? (
           <View style={styles.selectedStoreRow}>
             <StoreAvatar name={selectedCatalogStore.retailerName} imageUrl={selectedCatalogStore.imageUrl} size={54} />
@@ -428,66 +428,66 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: 'colors.background', paddingTop: Platform.OS === 'android' ? 28 : 54 },
+  screen: { flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === 'android' ? 28 : 54 },
   header: { paddingHorizontal: 20, paddingBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logo: { width: 42, height: 42, borderRadius: 14, backgroundColor: 'colors.green', alignItems: 'center', justifyContent: 'center' },
-  logoText: { color: 'colors.white', fontSize: 25, fontWeight: '800' },
-  brand: { color: 'colors.navy', fontSize: 25, fontWeight: '900', letterSpacing: -0.9 },
-  tagline: { color: 'colors.muted', fontSize: 11, marginTop: -2 },
-  locationButton: { backgroundColor: 'colors.greenSoft', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18 },
-  locationButtonText: { color: 'colors.greenDark', fontWeight: '700', fontSize: 11 },
+  logo: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
+  logoText: { color: colors.white, fontSize: 25, fontWeight: '800' },
+  brand: { color: colors.navy, fontSize: 25, fontWeight: '900', letterSpacing: -0.9 },
+  tagline: { color: colors.muted, fontSize: 11, marginTop: -2 },
+  locationButton: { backgroundColor: colors.greenSoft, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18 },
+  locationButtonText: { color: colors.greenDark, fontWeight: '700', fontSize: 11 },
   searchPanel: { paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', gap: 8 },
-  searchInputWrap: { flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: 'colors.white', borderWidth: 1, borderColor: 'colors.border', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
-  searchIcon: { fontSize: 25, color: 'colors.muted', marginRight: 7 },
-  searchInput: { flex: 1, color: 'colors.text', fontSize: 14, paddingVertical: 10 },
-  clearText: { fontSize: 23, color: 'colors.muted', paddingHorizontal: 5 },
-  searchButton: { backgroundColor: 'colors.green', minWidth: 104, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13 },
+  searchInputWrap: { flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  searchIcon: { fontSize: 25, color: colors.muted, marginRight: 7 },
+  searchInput: { flex: 1, color: colors.text, fontSize: 14, paddingVertical: 10 },
+  clearText: { fontSize: 23, color: colors.muted, paddingHorizontal: 5 },
+  searchButton: { backgroundColor: colors.green, minWidth: 104, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13 },
   disabled: { opacity: 0.65 },
-  searchButtonText: { color: 'colors.white', fontWeight: '800', fontSize: 12 },
-  catalogButton: { backgroundColor: 'colors.greenSoft', minWidth: 68, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
-  catalogButtonText: { color: 'colors.greenDark', fontWeight: '800', fontSize: 12 },
-  mapContainer: { flex: 1, minHeight: 240, marginHorizontal: 10, borderRadius: 22, overflow: 'hidden', backgroundColor: 'colors.mapSurface' },
+  searchButtonText: { color: colors.white, fontWeight: '800', fontSize: 12 },
+  catalogButton: { backgroundColor: colors.greenSoft, minWidth: 68, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  catalogButtonText: { color: colors.greenDark, fontWeight: '800', fontSize: 12 },
+  mapContainer: { flex: 1, minHeight: 240, marginHorizontal: 10, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.mapSurface },
   mapHint: { position: 'absolute', top: '36%', alignSelf: 'center', maxWidth: 250, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center' },
-  mapHintTitle: { fontWeight: '800', color: 'colors.navy', fontSize: 15 },
-  mapHintText: { color: 'colors.muted', fontSize: 12, textAlign: 'center', marginTop: 5, lineHeight: 17 },
+  mapHintTitle: { fontWeight: '800', color: colors.navy, fontSize: 15 },
+  mapHintText: { color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: 5, lineHeight: 17 },
   mapFooter: { position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 13, paddingHorizontal: 9, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5 },
-  mapFooterText: { color: 'colors.textSecondary', fontSize: 10, fontWeight: '800', marginRight: 2 },
-  radiusOption: { borderRadius: 9, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: 'colors.surfaceSoft' },
-  radiusSelected: { backgroundColor: 'colors.green' },
-  radiusText: { color: 'colors.textSecondary', fontSize: 10, fontWeight: '700' },
-  radiusSelectedText: { color: 'colors.white' },
-  storeMarker: { backgroundColor: 'colors.white', borderRadius: 12, borderWidth: 2, borderColor: 'colors.green', paddingHorizontal: 8, paddingVertical: 5, elevation: 3 },
-  storeMarkerText: { color: 'colors.greenDark', fontWeight: '900', fontSize: 10 },
-  priceMarker: { backgroundColor: 'colors.green', borderRadius: 16, borderWidth: 2, borderColor: 'colors.white', paddingHorizontal: 9, paddingVertical: 6, elevation: 3 },
-  selectedMarker: { backgroundColor: 'colors.orange' },
-  priceMarkerText: { color: 'colors.white', fontWeight: '900', fontSize: 12 },
+  mapFooterText: { color: colors.textSecondary, fontSize: 10, fontWeight: '800', marginRight: 2 },
+  radiusOption: { borderRadius: 9, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: colors.surfaceSoft },
+  radiusSelected: { backgroundColor: colors.green },
+  radiusText: { color: colors.textSecondary, fontSize: 10, fontWeight: '700' },
+  radiusSelectedText: { color: colors.white },
+  storeMarker: { backgroundColor: colors.white, borderRadius: 12, borderWidth: 2, borderColor: colors.green, paddingHorizontal: 8, paddingVertical: 5, elevation: 3 },
+  storeMarkerText: { color: colors.greenDark, fontWeight: '900', fontSize: 10 },
+  priceMarker: { backgroundColor: colors.green, borderRadius: 16, borderWidth: 2, borderColor: colors.white, paddingHorizontal: 9, paddingVertical: 6, elevation: 3 },
+  selectedMarker: { backgroundColor: colors.orange },
+  priceMarkerText: { color: colors.white, fontWeight: '900', fontSize: 12 },
   callout: { minWidth: 150, gap: 3, padding: 3 },
-  calloutTitle: { fontWeight: '800', color: 'colors.navy' },
-  resultsPanel: { backgroundColor: 'colors.white', marginTop: 10, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 12, borderTopLeftRadius: 26, borderTopRightRadius: 26, minHeight: 130 },
+  calloutTitle: { fontWeight: '800', color: colors.navy },
+  resultsPanel: { backgroundColor: colors.white, marginTop: 10, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 12, borderTopLeftRadius: 26, borderTopRightRadius: 26, minHeight: 130 },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  resultsTitle: { color: 'colors.navy', fontSize: 15, fontWeight: '800' },
+  resultsTitle: { color: colors.navy, fontSize: 15, fontWeight: '800' },
   sortRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 7 },
-  sortCaption: { color: 'colors.muted', fontSize: 10, fontWeight: '700', marginRight: 2 },
-  sortOption: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: 'colors.surfaceSoft' },
-  sortOptionActive: { backgroundColor: 'colors.green' },
-  sortOptionText: { color: 'colors.textSecondary', fontSize: 10, fontWeight: '700' },
-  sortOptionTextActive: { color: 'colors.white' },
-  storeAvatar: { backgroundColor: 'colors.greenSoft', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'colors.border' },
-  storeAvatarInitial: { color: 'colors.greenDark', fontWeight: '900' },
+  sortCaption: { color: colors.muted, fontSize: 10, fontWeight: '700', marginRight: 2 },
+  sortOption: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.surfaceSoft },
+  sortOptionActive: { backgroundColor: colors.green },
+  sortOptionText: { color: colors.textSecondary, fontSize: 10, fontWeight: '700' },
+  sortOptionTextActive: { color: colors.white },
+  storeAvatar: { backgroundColor: colors.greenSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
+  storeAvatarInitial: { color: colors.greenDark, fontWeight: '900' },
   selectedStoreRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   selectedStoreCopy: { flex: 1 },
-  distanceText: { color: 'colors.green', fontSize: 10, fontWeight: '800', marginTop: 3 },
-  liveLabel: { color: 'colors.green', backgroundColor: 'colors.greenSoft', fontSize: 10, fontWeight: '900', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9 },
+  distanceText: { color: colors.green, fontSize: 10, fontWeight: '800', marginTop: 3 },
+  liveLabel: { color: colors.green, backgroundColor: colors.greenSoft, fontSize: 10, fontWeight: '900', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  statusText: { color: 'colors.muted', fontSize: 12, lineHeight: 18 },
-  storeName: { color: 'colors.text', fontSize: 13, fontWeight: '800' },
-  storeAddress: { color: 'colors.muted', fontSize: 11, marginTop: 3 },
-  selectedPrice: { color: 'colors.green', fontWeight: '900', fontSize: 24, marginTop: 5 },
-  sourceText: { color: 'colors.subtle', fontSize: 9, marginTop: 5 },
+  statusText: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+  storeName: { color: colors.text, fontSize: 13, fontWeight: '800' },
+  storeAddress: { color: colors.muted, fontSize: 11, marginTop: 3 },
+  selectedPrice: { color: colors.green, fontWeight: '900', fontSize: 24, marginTop: 5 },
+  sourceText: { color: colors.subtle, fontSize: 9, marginTop: 5 },
   resultList: { marginTop: 8 },
-  resultItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'colors.border', paddingVertical: 8 },
+  resultItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingVertical: 8 },
   resultCopy: { flex: 1, paddingRight: 10 },
-  resultPrice: { color: 'colors.green', fontWeight: '900', fontSize: 16 },
-  footer: { textAlign: 'center', color: 'colors.subtle', fontSize: 9, paddingHorizontal: 14, paddingVertical: 6 },
+  resultPrice: { color: colors.green, fontWeight: '900', fontSize: 16 },
+  footer: { textAlign: 'center', color: colors.subtle, fontSize: 9, paddingHorizontal: 14, paddingVertical: 6 },
 });
