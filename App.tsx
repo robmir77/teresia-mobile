@@ -21,12 +21,14 @@ type Store = {
   latitude: number;
   longitude: number;
   distanceMeters?: number | null;
+  distanceType?: 'straight_line' | 'route' | null;
   imageUrl?: string | null;
 };
 
 type MapOffer = {
   store: Store;
   distanceMeters?: number | null;
+  distanceType?: 'straight_line' | 'route' | null;
   product?: { name?: string; brand?: string | null; packageQuantity?: number | null; packageUnit?: string | null };
   price?: { amount?: number; currency?: string; unitAmount?: number | null; unit?: string | null };
   source: { id: string; name: string; url?: string | null };
@@ -100,6 +102,7 @@ export default function App() {
     ...item,
     calculatedDistanceMeters: typeof item.distanceMeters === 'number' ? item.distanceMeters
       : typeof item.store.distanceMeters === 'number' ? item.store.distanceMeters : distanceBetweenMeters(searchOrigin, item.store),
+    calculatedDistanceType: item.distanceType ?? item.store.distanceType ?? 'straight_line',
   })), [results, searchOrigin.latitude, searchOrigin.longitude]);
   const sortedResults = useMemo(() => [...resultsWithDistance].sort((a, b) => {
     if (sortMode === 'distance') return a.calculatedDistanceMeters - b.calculatedDistanceMeters;
@@ -248,6 +251,7 @@ export default function App() {
                   <Text style={styles.calloutTitle}>{item.store.retailerName}</Text>
                   <Text>{item.store.name}</Text>
                   <Text>{item.store.address}</Text>
+                  <Text>{formatDistance(item.calculatedDistanceMeters)} · {item.calculatedDistanceType === 'route' ? 'percorso stradale' : 'linea d’aria'}</Text>
                 </View>
               </Callout>
             </Marker>
@@ -288,7 +292,7 @@ export default function App() {
               <View style={styles.selectedStoreCopy}>
                 <Text style={styles.storeName}>{selected.store.retailerName} · {selected.store.name}</Text>
                 <Text style={styles.storeAddress}>{selected.store.address}</Text>
-                <Text style={styles.distanceText}>{formatDistance(resultsWithDistance.find((item) => item.store.id === selected.store.id)?.calculatedDistanceMeters ?? distanceBetweenMeters(searchOrigin, selected.store))} {userLocation ? 'in linea d’aria da te' : 'in linea d’aria dal centro mappa'}</Text>
+                <Text style={styles.distanceText}>{formatDistance(resultsWithDistance.find((item) => item.store.id === selected.store.id)?.calculatedDistanceMeters ?? distanceBetweenMeters(searchOrigin, selected.store))} {(selected.distanceType ?? selected.store.distanceType) === 'route' ? 'su percorso' : userLocation ? 'in linea d’aria da te' : 'in linea d’aria dal centro mappa'}</Text>
               </View>
             </View>
             <Text style={styles.selectedPrice}>
@@ -312,7 +316,7 @@ export default function App() {
                 <View style={styles.resultCopy}>
                   <Text style={styles.storeName}>{item.store.retailerName}</Text>
                   <Text style={styles.storeAddress}>{item.store.name} · {item.store.address}</Text>
-                  <Text style={styles.distanceText}>{formatDistance(item.calculatedDistanceMeters)} {userLocation ? 'in linea d’aria da te' : 'in linea d’aria dal centro mappa'}</Text>
+                  <Text style={styles.distanceText}>{formatDistance(item.calculatedDistanceMeters)} {item.calculatedDistanceType === 'route' ? 'su percorso' : userLocation ? 'in linea d’aria da te' : 'in linea d’aria dal centro mappa'}</Text>
                 </View>
                 <Text style={styles.resultPrice}>{typeof item.price?.amount === 'number' ? '€ ' + item.price.amount.toFixed(2) : '—'}</Text>
               </Pressable>
