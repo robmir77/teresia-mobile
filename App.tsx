@@ -23,6 +23,7 @@ type Store = {
   distanceMeters?: number | null;
   distanceType?: 'straight_line' | 'route' | null;
   imageUrl?: string | null;
+  municipality?: string | null;
 };
 
 type MapOffer = {
@@ -35,6 +36,8 @@ type MapOffer = {
   checkedAt: string;
   comparisonStatus: 'comparable' | 'conditional' | 'not_comparable' | 'unknown';
 };
+
+type NearbyStoresResponse = { items: Store[] };
 
 type SearchResponse = {
   requestId: string;
@@ -91,6 +94,9 @@ export default function App() {
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [sortMode, setSortMode] = useState<SearchSort>('price');
   const [results, setResults] = useState<MapOffer[]>([]);
+  const [nearbyStores, setNearbyStores] = useState<Store[]>([]);
+  const [catalogMode, setCatalogMode] = useState(false);
+  const [selectedCatalogStore, setSelectedCatalogStore] = useState<Store | null>(null);
   const [selected, setSelected] = useState<MapOffer | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('Cerca un prodotto per confrontare i prezzi nei supermercati vicini.');
@@ -104,6 +110,10 @@ export default function App() {
       : typeof item.store.distanceMeters === 'number' ? item.store.distanceMeters : distanceBetweenMeters(searchOrigin, item.store),
     calculatedDistanceType: item.distanceType ?? item.store.distanceType ?? 'straight_line',
   })), [results, searchOrigin.latitude, searchOrigin.longitude]);
+  const catalogStoresWithDistance = useMemo(() => nearbyStores.map((store) => ({
+    ...store,
+    calculatedDistanceMeters: typeof store.distanceMeters === 'number' ? store.distanceMeters : distanceBetweenMeters(searchOrigin, store),
+  })).sort((a, b) => a.calculatedDistanceMeters - b.calculatedDistanceMeters), [nearbyStores, searchOrigin.latitude, searchOrigin.longitude]);
   const sortedResults = useMemo(() => [...resultsWithDistance].sort((a, b) => {
     if (sortMode === 'distance') return a.calculatedDistanceMeters - b.calculatedDistanceMeters;
     const priceA = typeof a.price?.amount === 'number' ? a.price.amount : Number.POSITIVE_INFINITY;
@@ -135,6 +145,51 @@ export default function App() {
     }
   }
 
+  async function searchNearbyStores() {
+    if (!API_BASE_URL) {
+      setMessage('Backend non configurato: imposta EXPO_PUBLIC_API_BASE_URL nell’ambiente di build.');
+      return;
+    }
+    Keyboard.dismiss();
+    setLoading(true);
+    setCatalogMode(true);
+    setSelected(null);
+    setSelectedCatalogStore(null);
+    setResults([]);
+    setNearbyStores([]);
+    setCheckedAt(null);
+    setCompleteness(null);
+    setSortMode('distance');
+    setMessage('Ricerca dei punti vendita verificati in corso…');
+    const params = new URLSearchParams({
+      lat: String(searchOrigin.latitude),
+      lon: String(searchOrigin.longitude),
+      radiusKm: String(radiusKm),
+      limit: '50',
+    });
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/stores/nearby?${params.toString()}`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) {
+        setMessage(body?.message ?? `Catalogo non disponibile (HTTP ${response.status}).`);
+        return;
+      }
+      const data = body as NearbyStoresResponse;
+      const stores = Array.isArray(data.items) ? data.items : [];
+      setNearbyStores(stores);
+      setMessage(stores.length
+        ? `${stores.length} punti vendita verificati nel raggio selezionato.`
+        : `Nessun punto vendita verificato entro ${radiusKm} km. Il catalogo è in fase di popolamento.`);
+    } catch {
+      setMessage('Backend non raggiungibile. Verifica la connessione e riprova.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function search() {
     const normalizedQuery = query.trim();
     if (normalizedQuery.length < 2) {
@@ -148,6 +203,9 @@ export default function App() {
 
     Keyboard.dismiss();
     setLoading(true);
+    setCatalogMode(false);
+    setSelectedCatalogStore(null);
+    setNearbyStores([]);
     setSelected(null);
     setResults([]);
     setCheckedAt(null);
@@ -222,7 +280,10 @@ export default function App() {
           )}
         </View>
         <Pressable onPress={search} disabled={loading} style={[styles.searchButton, loading && styles.disabled]}>
-          {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.searchButtonText}>Cerca prezzi</Text>}
+          {loading && !catalogMode ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.searchButtonText}>Cerca prezzi</Text>}
+        </Pressable>
+        <Pressable onPress={searchNearbyStores} disabled={loading} style={[styles.catalogButton, loading && styles.disabled]}>
+          {loading && catalogMode ? <ActivityIndicator color="#176341" /> : <Text style={styles.catalogButtonText}>Negozi</Text>}
         </Pressable>
       </View>
 
@@ -235,7 +296,7 @@ export default function App() {
           showsMyLocationButton={false}
           toolbarEnabled={false}
         >
-          {markerResults.map((item) => (
+          {!catalogMode && markerResults.map((item) => (
             <Marker
               key={`${item.source.id}-${item.store.id}`}
               coordinate={{ latitude: item.store.latitude, longitude: item.store.longitude }}
@@ -256,13 +317,26 @@ export default function App() {
               </Callout>
             </Marker>
           ))}
+          {catalogMode && catalogStoresWithDistance.map((item) => (
+            <Marker key={item.id} coordinate={{ latitude: item.latitude, longitude: item.longitude }} onPress={() => setSelectedCatalogStore(item)}>
+              <View style={styles.storeMarker}><Text style={styles.storeMarkerText}>{item.retailerName}</Text></View>
+              <Callout onPress={() => setSelectedCatalogStore(item)}>
+                <View style={styles.callout}>
+                  <Text style={styles.calloutTitle}>{item.retailerName}</Text>
+                  <Text>{item.name}</Text>
+                  <Text>{item.address}</Text>
+                  <Text>{formatDistance(item.calculatedDistanceMeters)} · linea d’aria</Text>
+                </View>
+              </Callout>
+            </Marker>
+          ))}
         </MapView>
-        {markerResults.length === 0 && (
+        {(!catalogMode && markerResults.length === 0) || (catalogMode && catalogStoresWithDistance.length === 0) ? (
           <View style={styles.mapHint}>
-            <Text style={styles.mapHintTitle}>Trova il prezzo migliore</Text>
-            <Text style={styles.mapHintText}>Cerca un prodotto per visualizzare i prezzi verificati sulla mappa.</Text>
+            <Text style={styles.mapHintTitle}>{catalogMode ? 'Catalogo in preparazione' : 'Trova il prezzo migliore'}</Text>
+            <Text style={styles.mapHintText}>{catalogMode ? message : 'Cerca un prodotto per visualizzare i prezzi verificati sulla mappa.'}</Text>
           </View>
-        )}
+        ) : null}
         <View style={styles.mapFooter}>
           <Text style={styles.mapFooterText}>Raggio</Text>
           {[2, 5, 10, 20].map((value) => (
@@ -275,16 +349,25 @@ export default function App() {
 
       <View style={styles.resultsPanel}>
         <View style={styles.resultsHeader}>
-          <Text style={styles.resultsTitle}>Prezzi nei dintorni</Text>
-          <Text style={styles.liveLabel}>LIVE</Text>
+          <Text style={styles.resultsTitle}>{catalogMode ? 'Supermercati nei dintorni' : 'Prezzi nei dintorni'}</Text>
+          <Text style={styles.liveLabel}>{catalogMode ? 'CATALOGO' : 'LIVE'}</Text>
         </View>
         <View style={styles.sortRow}>
           <Text style={styles.sortCaption}>Ordina per</Text>
-          <Pressable onPress={() => setSortMode('price')} style={[styles.sortOption, sortMode === 'price' && styles.sortOptionActive]}><Text style={[styles.sortOptionText, sortMode === 'price' && styles.sortOptionTextActive]}>Prezzo</Text></Pressable>
+          {!catalogMode && <Pressable onPress={() => setSortMode('price')} style={[styles.sortOption, sortMode === 'price' && styles.sortOptionActive]}><Text style={[styles.sortOptionText, sortMode === 'price' && styles.sortOptionTextActive]}>Prezzo</Text></Pressable>}
           <Pressable onPress={() => setSortMode('distance')} style={[styles.sortOption, sortMode === 'distance' && styles.sortOptionActive]}><Text style={[styles.sortOptionText, sortMode === 'distance' && styles.sortOptionTextActive]}>Distanza</Text></Pressable>
         </View>
         {loading ? (
           <View style={styles.statusRow}><ActivityIndicator color="#147A52" /><Text style={styles.statusText}>{message}</Text></View>
+        ) : catalogMode && selectedCatalogStore ? (
+          <View style={styles.selectedStoreRow}>
+            <StoreAvatar name={selectedCatalogStore.retailerName} imageUrl={selectedCatalogStore.imageUrl} size={54} />
+            <View style={styles.selectedStoreCopy}>
+              <Text style={styles.storeName}>{selectedCatalogStore.retailerName} · {selectedCatalogStore.name}</Text>
+              <Text style={styles.storeAddress}>{selectedCatalogStore.address}</Text>
+              <Text style={styles.distanceText}>{formatDistance(catalogStoresWithDistance.find((item) => item.id === selectedCatalogStore.id)?.calculatedDistanceMeters ?? distanceBetweenMeters(searchOrigin, selectedCatalogStore))} in linea d’aria</Text>
+            </View>
+          </View>
         ) : selected ? (
           <View>
             <View style={styles.selectedStoreRow}>
@@ -308,7 +391,21 @@ export default function App() {
             Verifica: {new Date(checkedAt).toLocaleString()} · copertura: {completeness ?? 'n/d'}
           </Text>
         )}
-        {results.length > 0 && (
+        {catalogMode && !selectedCatalogStore && nearbyStores.length > 0 && (
+          <View style={styles.resultList}>
+            {catalogStoresWithDistance.slice(0, 5).map((item) => (
+              <Pressable key={item.id} onPress={() => setSelectedCatalogStore(item)} style={styles.resultItem}>
+                <StoreAvatar name={item.retailerName} imageUrl={item.imageUrl} size={42} />
+                <View style={styles.resultCopy}>
+                  <Text style={styles.storeName}>{item.retailerName} · {item.name}</Text>
+                  <Text style={styles.storeAddress}>{item.address}</Text>
+                  <Text style={styles.distanceText}>{formatDistance(item.calculatedDistanceMeters)} in linea d’aria</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {!catalogMode && results.length > 0 && (
           <View style={styles.resultList}>
             {sortedResults.slice(0, 5).map((item) => (
               <Pressable key={item.source.id + '-' + item.store.id} onPress={() => setSelected(item)} style={styles.resultItem}>
@@ -347,6 +444,8 @@ const styles = StyleSheet.create({
   searchButton: { backgroundColor: '#137A50', minWidth: 104, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13 },
   disabled: { opacity: 0.65 },
   searchButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+  catalogButton: { backgroundColor: '#E8F2EC', minWidth: 68, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  catalogButtonText: { color: '#176341', fontWeight: '800', fontSize: 12 },
   mapContainer: { flex: 1, minHeight: 240, marginHorizontal: 10, borderRadius: 22, overflow: 'hidden', backgroundColor: '#E8EFEB' },
   mapHint: { position: 'absolute', top: '36%', alignSelf: 'center', maxWidth: 250, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center' },
   mapHintTitle: { fontWeight: '800', color: '#173B2C', fontSize: 15 },
@@ -357,6 +456,8 @@ const styles = StyleSheet.create({
   radiusSelected: { backgroundColor: '#137A50' },
   radiusText: { color: '#536158', fontSize: 10, fontWeight: '700' },
   radiusSelectedText: { color: '#FFFFFF' },
+  storeMarker: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 2, borderColor: '#147A52', paddingHorizontal: 8, paddingVertical: 5, elevation: 3 },
+  storeMarkerText: { color: '#176341', fontWeight: '900', fontSize: 10 },
   priceMarker: { backgroundColor: '#147A52', borderRadius: 16, borderWidth: 2, borderColor: '#FFFFFF', paddingHorizontal: 9, paddingVertical: 6, elevation: 3 },
   selectedMarker: { backgroundColor: '#D68B17' },
   priceMarkerText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
