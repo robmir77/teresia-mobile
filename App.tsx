@@ -13,7 +13,7 @@ import {
 import MapView, { Callout, Marker, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { colors } from './src/theme/tokens';
-import { ActionButton, BrandMark, ChoiceChip, StatusTag } from './src/components/ui';
+import { ActionButton, BrandMark, ChoiceChip, InlineStatus, StatusTag, StoreResultCard } from './src/components/ui';
 
 type Store = {
   id: string;
@@ -392,29 +392,31 @@ export default function App() {
         {catalogMode && !selectedCatalogStore && nearbyStores.length > 0 && (
           <View style={styles.resultList}>
             {catalogStoresWithDistance.slice(0, 5).map((item) => (
-              <Pressable key={item.id} onPress={() => setSelectedCatalogStore(item)} style={styles.resultItem}>
-                <StoreAvatar name={item.retailerName} imageUrl={item.imageUrl} size={42} />
-                <View style={styles.resultCopy}>
-                  <Text style={styles.storeName}>{item.retailerName} · {item.name}</Text>
-                  <Text style={styles.storeAddress}>{item.address}</Text>
-                  <Text style={styles.distanceText}>{formatDistance(item.calculatedDistanceMeters)} in linea d’aria</Text>
-                </View>
-              </Pressable>
+              <StoreResultCard
+                key={item.id}
+                leading={<StoreAvatar name={item.retailerName} imageUrl={item.imageUrl} size={42} />}
+                title={item.retailerName + ' · ' + item.name}
+                subtitle={item.address}
+                meta={formatDistance(item.calculatedDistanceMeters) + ' in linea d’aria'}
+                selected={selectedCatalogStore?.id === item.id}
+                onPress={() => setSelectedCatalogStore(item)}
+              />
             ))}
           </View>
         )}
         {!catalogMode && results.length > 0 && (
           <View style={styles.resultList}>
             {sortedResults.slice(0, 5).map((item) => (
-              <Pressable key={item.source.id + '-' + item.store.id} onPress={() => setSelected(item)} style={styles.resultItem}>
-                <StoreAvatar name={item.store.retailerName} imageUrl={item.store.imageUrl} size={42} />
-                <View style={styles.resultCopy}>
-                  <Text style={styles.storeName}>{item.store.retailerName}</Text>
-                  <Text style={styles.storeAddress}>{item.store.name} · {item.store.address}</Text>
-                  <Text style={styles.distanceText}>{formatDistance(item.calculatedDistanceMeters)} {item.calculatedDistanceType === 'route' ? 'su percorso' : userLocation ? 'in linea d’aria da te' : 'in linea d’aria dal centro mappa'}</Text>
-                </View>
-                <Text style={styles.resultPrice}>{typeof item.price?.amount === 'number' ? '€ ' + item.price.amount.toFixed(2) : '—'}</Text>
-              </Pressable>
+              <StoreResultCard
+                key={item.source.id + '-' + item.store.id}
+                leading={<StoreAvatar name={item.store.retailerName} imageUrl={item.store.imageUrl} size={42} />}
+                title={item.store.retailerName}
+                subtitle={item.store.name + ' · ' + item.store.address}
+                meta={formatDistance(item.calculatedDistanceMeters) + (item.calculatedDistanceType === 'route' ? ' su percorso' : userLocation ? ' in linea d’aria da te' : ' in linea d’aria dal centro mappa')}
+                price={typeof item.price?.amount === 'number' ? '€ ' + item.price.amount.toFixed(2) : '—'}
+                selected={selected?.source.id === item.source.id && selected?.store.id === item.store.id}
+                onPress={() => setSelected(item)}
+              />
             ))}
           </View>
         )}
