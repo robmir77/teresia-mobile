@@ -13,6 +13,7 @@ import {
 import MapView, { Callout, Marker, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { colors } from './src/theme/tokens';
+import { ActionButton, BrandMark, StatusTag } from './src/components/ui';
 
 type Store = {
   id: string;
@@ -250,7 +251,7 @@ export default function App() {
     <View style={styles.screen}>
       <View style={styles.header}>
         <View style={styles.brandRow}>
-          <View style={styles.logo}><Text style={styles.logoText}>T</Text></View>
+          <BrandMark size={44} />
           <View>
             <Text style={styles.brand}>teresia</Text>
             <Text style={styles.tagline}>Il navigatore dei prezzi</Text>
@@ -280,12 +281,8 @@ export default function App() {
             </Pressable>
           )}
         </View>
-        <Pressable onPress={search} disabled={loading} style={[styles.searchButton, loading && styles.disabled]}>
-          {loading && !catalogMode ? <ActivityIndicator color={colors.white} /> : <Text style={styles.searchButtonText}>Cerca prezzi</Text>}
-        </Pressable>
-        <Pressable onPress={searchNearbyStores} disabled={loading} style={[styles.catalogButton, loading && styles.disabled]}>
-          {loading && catalogMode ? <ActivityIndicator color={colors.greenDark} /> : <Text style={styles.catalogButtonText}>Negozi</Text>}
-        </Pressable>
+        <ActionButton label="Cerca prezzi" onPress={search} loading={loading && !catalogMode} disabled={loading} style={styles.searchButton} />
+        <ActionButton label="Negozi" variant="secondary" onPress={searchNearbyStores} loading={loading && catalogMode} disabled={loading} style={styles.catalogButton} />
       </View>
 
       <View style={styles.mapContainer}>
@@ -351,7 +348,7 @@ export default function App() {
       <View style={styles.resultsPanel}>
         <View style={styles.resultsHeader}>
           <Text style={styles.resultsTitle}>{catalogMode ? 'Supermercati nei dintorni' : 'Prezzi nei dintorni'}</Text>
-          <Text style={styles.liveLabel}>{catalogMode ? 'CATALOGO' : 'LIVE'}</Text>
+          <StatusTag label={catalogMode ? 'CATALOGO' : 'LIVE'} />
         </View>
         <View style={styles.sortRow}>
           <Text style={styles.sortCaption}>Ordina per</Text>
@@ -431,8 +428,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === 'android' ? 28 : 54 },
   header: { paddingHorizontal: 20, paddingBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logo: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-  logoText: { color: colors.white, fontSize: 25, fontWeight: '800' },
   brand: { color: colors.navy, fontSize: 25, fontWeight: '900', letterSpacing: -0.9 },
   tagline: { color: colors.muted, fontSize: 11, marginTop: -2 },
   locationButton: { backgroundColor: colors.greenSoft, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18 },
@@ -442,11 +437,9 @@ const styles = StyleSheet.create({
   searchIcon: { fontSize: 25, color: colors.muted, marginRight: 7 },
   searchInput: { flex: 1, color: colors.text, fontSize: 14, paddingVertical: 10 },
   clearText: { fontSize: 23, color: colors.muted, paddingHorizontal: 5 },
-  searchButton: { backgroundColor: colors.green, minWidth: 104, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13 },
+  searchButton: { minWidth: 104 },
   disabled: { opacity: 0.65 },
-  searchButtonText: { color: colors.white, fontWeight: '800', fontSize: 12 },
-  catalogButton: { backgroundColor: colors.greenSoft, minWidth: 68, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
-  catalogButtonText: { color: colors.greenDark, fontWeight: '800', fontSize: 12 },
+  catalogButton: { minWidth: 68, paddingHorizontal: 10 },
   mapContainer: { flex: 1, minHeight: 240, marginHorizontal: 10, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.mapSurface },
   mapHint: { position: 'absolute', top: '36%', alignSelf: 'center', maxWidth: 250, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center' },
   mapHintTitle: { fontWeight: '800', color: colors.navy, fontSize: 15 },
@@ -478,7 +471,6 @@ const styles = StyleSheet.create({
   selectedStoreRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   selectedStoreCopy: { flex: 1 },
   distanceText: { color: colors.green, fontSize: 10, fontWeight: '800', marginTop: 3 },
-  liveLabel: { color: colors.green, backgroundColor: colors.greenSoft, fontSize: 10, fontWeight: '900', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   statusText: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   storeName: { color: colors.text, fontSize: 13, fontWeight: '800' },
