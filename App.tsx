@@ -51,6 +51,7 @@ const API_BASE_URL = String(process.env.EXPO_PUBLIC_API_BASE_URL ?? '').replace(
 
 export default function App() {
   const [query, setQuery] = useState('');
+  const [radiusKm, setRadiusKm] = useState(5);
   const [region, setRegion] = useState<Region>(MILAN);
   const [results, setResults] = useState<MapOffer[]>([]);
   const [selected, setSelected] = useState<MapOffer | null>(null);
@@ -106,7 +107,7 @@ export default function App() {
       query: normalizedQuery,
       lat: String(region.latitude),
       lon: String(region.longitude),
-      radiusKm: '5',
+      radiusKm: String(radiusKm),
       sort: 'price',
       limit: '50',
     });
@@ -211,7 +212,12 @@ export default function App() {
           </View>
         )}
         <View style={styles.mapFooter}>
-          <Text style={styles.mapFooterText}>Area di ricerca · raggio 5 km</Text>
+          <Text style={styles.mapFooterText}>Raggio</Text>
+          {[2, 5, 10, 20].map((value) => (
+            <Pressable key={value} onPress={() => setRadiusKm(value)} style={[styles.radiusOption, radiusKm === value && styles.radiusSelected]}>
+              <Text style={[styles.radiusText, radiusKm === value && styles.radiusSelectedText]}>{value} km</Text>
+            </Pressable>
+          ))}
         </View>
       </View>
 
@@ -282,8 +288,12 @@ const styles = StyleSheet.create({
   mapHint: { position: 'absolute', top: '36%', alignSelf: 'center', maxWidth: 250, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center' },
   mapHintTitle: { fontWeight: '800', color: '#173B2C', fontSize: 15 },
   mapHintText: { color: '#66736B', fontSize: 12, textAlign: 'center', marginTop: 5, lineHeight: 17 },
-  mapFooter: { position: 'absolute', bottom: 10, left: 10, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 12, paddingHorizontal: 11, paddingVertical: 7 },
-  mapFooterText: { color: '#45554B', fontSize: 10, fontWeight: '700' },
+  mapFooter: { position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 13, paddingHorizontal: 9, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5 },
+  mapFooterText: { color: '#45554B', fontSize: 10, fontWeight: '800', marginRight: 2 },
+  radiusOption: { borderRadius: 9, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: '#EEF2EF' },
+  radiusSelected: { backgroundColor: '#137A50' },
+  radiusText: { color: '#536158', fontSize: 10, fontWeight: '700' },
+  radiusSelectedText: { color: '#FFFFFF' },
   priceMarker: { backgroundColor: '#147A52', borderRadius: 16, borderWidth: 2, borderColor: '#FFFFFF', paddingHorizontal: 9, paddingVertical: 6, elevation: 3 },
   selectedMarker: { backgroundColor: '#D68B17' },
   priceMarkerText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
