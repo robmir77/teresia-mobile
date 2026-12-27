@@ -41,6 +41,14 @@ export function BrandMark({ size = 42 }: { size?: number }) {
   );
 }
 
+export function ChoiceChip({ label, active = false, onPress }: { label: string; active?: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.choiceChip, active && styles.choiceChipActive, pressed && styles.pressed]}>
+      <Text style={[styles.choiceChipText, active && styles.choiceChipTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function StatusTag({ label, tone = 'green' }: { label: string; tone?: 'green' | 'orange' | 'navy' }) {
   return (
     <View style={[styles.statusTag, tone === 'orange' ? styles.orangeTag : tone === 'navy' ? styles.navyTag : styles.greenTag]}>
@@ -64,6 +72,10 @@ const styles = StyleSheet.create({
   brandWheel: { position: 'absolute', width: 4, height: 4, borderRadius: 2, backgroundColor: colors.orange, bottom: 6 },
   brandWheelLeft: { left: '32%' },
   brandWheelRight: { right: '32%' },
+  choiceChip: { minHeight: 36, justifyContent: 'center', borderRadius: radii.sm, paddingHorizontal: spacing.md, backgroundColor: colors.surfaceSoft },
+  choiceChipActive: { backgroundColor: colors.green },
+  choiceChipText: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
+  choiceChipTextActive: { color: colors.white },
   statusTag: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: radii.sm, alignSelf: 'flex-start' },
   greenTag: { backgroundColor: colors.greenSoft },
   orangeTag: { backgroundColor: colors.orangeSoft },
