@@ -7,7 +7,6 @@ const config: ExpoConfig = {
   version: '0.1.0',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
-  newArchEnabled: true,
   ios: {
     bundleIdentifier: 'it.teresia.app',
     supportsTablet: true,
