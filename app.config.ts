@@ -9,6 +9,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'light',
   newArchEnabled: true,
   ios: {
+    bundleIdentifier: 'it.teresia.app',
     supportsTablet: true,
     infoPlist: {
       NSLocationWhenInUseUsageDescription:
@@ -16,12 +17,8 @@ const config: ExpoConfig = {
     },
   },
   android: {
+    package: 'it.teresia.app',
     permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
-    config: {
-      googleMaps: {
-        apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '',
-      },
-    },
   },
   plugins: [
     [
@@ -34,7 +31,7 @@ const config: ExpoConfig = {
     [
       'react-native-maps',
       {
-        googleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '',
+        androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '',
       },
     ],
   ],
