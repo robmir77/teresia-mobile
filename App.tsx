@@ -356,7 +356,7 @@ export default function App() {
           <ChoiceChip label="Distanza" active={sortMode === 'distance'} onPress={() => setSortMode('distance')} />
         </View>
         {loading ? (
-          <View style={styles.statusRow}><ActivityIndicator color={colors.green} /><Text style={styles.statusText}>{message}</Text></View>
+          <InlineStatus message={message} busy />
         ) : catalogMode && selectedCatalogStore ? (
           <View style={styles.selectedStoreRow}>
             <StoreAvatar name={selectedCatalogStore.retailerName} imageUrl={selectedCatalogStore.imageUrl} size={54} />
@@ -382,7 +382,7 @@ export default function App() {
             <Text style={styles.sourceText}>Fonte: {selected.source.name} · verificato {new Date(selected.checkedAt).toLocaleString()}</Text>
           </View>
         ) : (
-          <Text style={styles.statusText}>{message}</Text>
+          <InlineStatus message={message} tone="info" />
         )}
         {checkedAt && (
           <Text style={styles.sourceText}>
