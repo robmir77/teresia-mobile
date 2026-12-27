@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Keyboard,
   Platform,
   Pressable,
@@ -20,6 +21,7 @@ type Store = {
   latitude: number;
   longitude: number;
   distanceMeters?: number | null;
+  imageUrl?: string | null;
 };
 
 type MapOffer = {
@@ -49,10 +51,42 @@ const MILAN: Region = {
 
 const API_BASE_URL = String(process.env.EXPO_PUBLIC_API_BASE_URL ?? '').replace(/\/$/, '');
 
+type SearchSort = 'price' | 'distance';
+
+function distanceBetweenMeters(from: { latitude: number; longitude: number }, to: { latitude: number; longitude: number }): number {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const earthRadiusMeters = 6371000;
+  const deltaLatitude = radians(to.latitude - from.latitude);
+  const deltaLongitude = radians(to.longitude - from.longitude);
+  const a = Math.sin(deltaLatitude / 2) ** 2 + Math.cos(radians(from.latitude)) * Math.cos(radians(to.latitude)) * Math.sin(deltaLongitude / 2) ** 2;
+  return 2 * earthRadiusMeters * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDistance(meters: number): string {
+  if (meters < 1000) return Math.round(meters / 10) * 10 + ' m';
+  return (meters / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' km';
+}
+
+function StoreAvatar({ name, imageUrl, size = 44 }: { name: string; imageUrl?: string | null; size?: number }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const initials = name.trim().slice(0, 1).toLocaleUpperCase('it-IT') || 'S';
+  return (
+    <View style={[styles.storeAvatar, { width: size, height: size, borderRadius: size * 0.28 }]}>
+      {imageUrl && !imageFailed ? (
+        <Image source={{ uri: imageUrl }} style={{ width: size, height: size, borderRadius: size * 0.28 }} resizeMode='contain' onError={() => setImageFailed(true)} accessibilityLabel={'Immagine ' + name} />
+      ) : (
+        <Text style={[styles.storeAvatarInitial, { fontSize: size * 0.48 }]}>{initials}</Text>
+      )}
+    </View>
+  );
+}
+
 export default function App() {
   const [query, setQuery] = useState('');
   const [radiusKm, setRadiusKm] = useState(5);
   const [region, setRegion] = useState<Region>(MILAN);
+  const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [sortMode, setSortMode] = useState<SearchSort>('price');
   const [results, setResults] = useState<MapOffer[]>([]);
   const [selected, setSelected] = useState<MapOffer | null>(null);
   const [loading, setLoading] = useState(false);
@@ -60,9 +94,21 @@ export default function App() {
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [completeness, setCompleteness] = useState<SearchResponse['completeness'] | null>(null);
 
-  const markerResults = useMemo(() => results.filter((item) =>
+  const searchOrigin = userLocation ?? { latitude: region.latitude, longitude: region.longitude };
+  const resultsWithDistance = useMemo(() => results.map((item) => ({
+    ...item,
+    calculatedDistanceMeters: typeof item.store.distanceMeters === 'number' ? item.store.distanceMeters
+      : typeof item.distanceMeters === 'number' ? item.distanceMeters : distanceBetweenMeters(searchOrigin, item.store),
+  })), [results, searchOrigin.latitude, searchOrigin.longitude]);
+  const sortedResults = useMemo(() => [...resultsWithDistance].sort((a, b) => {
+    if (sortMode === 'distance') return a.calculatedDistanceMeters - b.calculatedDistanceMeters;
+    const priceA = typeof a.price?.amount === 'number' ? a.price.amount : Number.POSITIVE_INFINITY;
+    const priceB = typeof b.price?.amount === 'number' ? b.price.amount : Number.POSITIVE_INFINITY;
+    return priceA - priceB;
+  }), [resultsWithDistance, sortMode]);
+  const markerResults = useMemo(() => sortedResults.filter((item) =>
     Number.isFinite(item.store.latitude) && Number.isFinite(item.store.longitude)
-  ), [results]);
+  ), [sortedResults]);
 
   async function useMyLocation() {
     try {
@@ -72,13 +118,14 @@ export default function App() {
         return;
       }
       const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setUserLocation({ latitude: current.coords.latitude, longitude: current.coords.longitude });
       setRegion({
         latitude: current.coords.latitude,
         longitude: current.coords.longitude,
         latitudeDelta: 0.045,
         longitudeDelta: 0.045,
       });
-      setMessage('Area di ricerca aggiornata. Cerca un prodotto.');
+      setMessage('Posizione rilevata. La distanza dei supermercati sarà calcolata da qui. Cerca un prodotto.');
     } catch {
       setMessage('Non è stato possibile rilevare la posizione. Puoi spostare la mappa manualmente.');
     }
@@ -108,7 +155,7 @@ export default function App() {
       lat: String(region.latitude),
       lon: String(region.longitude),
       radiusKm: String(radiusKm),
-      sort: 'price',
+      sort: sortMode,
       limit: '50',
     });
 
@@ -180,7 +227,7 @@ export default function App() {
           style={StyleSheet.absoluteFill}
           region={region}
           onRegionChangeComplete={setRegion}
-          showsUserLocation={false}
+          showsUserLocation={!!userLocation}
           showsMyLocationButton={false}
           toolbarEnabled={false}
         >
@@ -226,12 +273,23 @@ export default function App() {
           <Text style={styles.resultsTitle}>Prezzi nei dintorni</Text>
           <Text style={styles.liveLabel}>LIVE</Text>
         </View>
+        <View style={styles.sortRow}>
+          <Text style={styles.sortCaption}>Ordina per</Text>
+          <Pressable onPress={() => setSortMode('price')} style={[styles.sortOption, sortMode === 'price' && styles.sortOptionActive]}><Text style={[styles.sortOptionText, sortMode === 'price' && styles.sortOptionTextActive]}>Prezzo</Text></Pressable>
+          <Pressable onPress={() => setSortMode('distance')} style={[styles.sortOption, sortMode === 'distance' && styles.sortOptionActive]}><Text style={[styles.sortOptionText, sortMode === 'distance' && styles.sortOptionTextActive]}>Distanza</Text></Pressable>
+        </View>
         {loading ? (
           <View style={styles.statusRow}><ActivityIndicator color="#147A52" /><Text style={styles.statusText}>{message}</Text></View>
         ) : selected ? (
           <View>
-            <Text style={styles.storeName}>{selected.store.retailerName} · {selected.store.name}</Text>
-            <Text style={styles.storeAddress}>{selected.store.address}</Text>
+            <View style={styles.selectedStoreRow}>
+              <StoreAvatar name={selected.store.retailerName} imageUrl={selected.store.imageUrl} size={54} />
+              <View style={styles.selectedStoreCopy}>
+                <Text style={styles.storeName}>{selected.store.retailerName} · {selected.store.name}</Text>
+                <Text style={styles.storeAddress}>{selected.store.address}</Text>
+                <Text style={styles.distanceText}>{formatDistance(resultsWithDistance.find((item) => item.store.id === selected.store.id)?.calculatedDistanceMeters ?? distanceBetweenMeters(searchOrigin, selected.store))} {userLocation ? 'da te' : 'dal centro mappa'}</Text>
+              </View>
+            </View>
             <Text style={styles.selectedPrice}>
               {typeof selected.price?.amount === 'number' ? `€ ${selected.price.amount.toFixed(2)}` : 'Prezzo non disponibile'}
             </Text>
@@ -247,15 +305,15 @@ export default function App() {
         )}
         {results.length > 0 && (
           <View style={styles.resultList}>
-            {results.slice(0, 3).map((item) => (
-              <Pressable key={`${item.source.id}-${item.store.id}`} onPress={() => setSelected(item)} style={styles.resultItem}>
+            {sortedResults.slice(0, 5).map((item) => (
+              <Pressable key={item.source.id + '-' + item.store.id} onPress={() => setSelected(item)} style={styles.resultItem}>
+                <StoreAvatar name={item.store.retailerName} imageUrl={item.store.imageUrl} size={42} />
                 <View style={styles.resultCopy}>
                   <Text style={styles.storeName}>{item.store.retailerName}</Text>
                   <Text style={styles.storeAddress}>{item.store.name} · {item.store.address}</Text>
+                  <Text style={styles.distanceText}>{formatDistance(item.calculatedDistanceMeters)} {userLocation ? 'da te' : 'dal centro mappa'}</Text>
                 </View>
-                <Text style={styles.resultPrice}>
-                  {typeof item.price?.amount === 'number' ? `€ ${item.price.amount.toFixed(2)}` : '—'}
-                </Text>
+                <Text style={styles.resultPrice}>{typeof item.price?.amount === 'number' ? '€ ' + item.price.amount.toFixed(2) : '—'}</Text>
               </Pressable>
             ))}
           </View>
@@ -302,6 +360,17 @@ const styles = StyleSheet.create({
   resultsPanel: { backgroundColor: '#FFFFFF', marginTop: 10, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22, minHeight: 130 },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   resultsTitle: { color: '#20382B', fontSize: 15, fontWeight: '800' },
+  sortRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 7 },
+  sortCaption: { color: '#77837B', fontSize: 10, fontWeight: '700', marginRight: 2 },
+  sortOption: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#EEF2EF' },
+  sortOptionActive: { backgroundColor: '#137A50' },
+  sortOptionText: { color: '#536158', fontSize: 10, fontWeight: '700' },
+  sortOptionTextActive: { color: '#FFFFFF' },
+  storeAvatar: { backgroundColor: '#E8F2EC', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: '#E0E9E3' },
+  storeAvatarInitial: { color: '#176341', fontWeight: '900' },
+  selectedStoreRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  selectedStoreCopy: { flex: 1 },
+  distanceText: { color: '#147A52', fontSize: 10, fontWeight: '800', marginTop: 3 },
   liveLabel: { color: '#137A50', backgroundColor: '#E7F4EC', fontSize: 10, fontWeight: '900', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   statusText: { color: '#69766E', fontSize: 12, lineHeight: 18 },
