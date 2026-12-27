@@ -398,7 +398,6 @@ export default function App() {
                 title={item.retailerName + ' · ' + item.name}
                 subtitle={item.address}
                 meta={formatDistance(item.calculatedDistanceMeters) + ' in linea d’aria'}
-                selected={selectedCatalogStore?.id === item.id}
                 onPress={() => setSelectedCatalogStore(item)}
               />
             ))}
