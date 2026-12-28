@@ -269,6 +269,8 @@ export default function App() {
       });
       const body = await response.json().catch(() => null);
       if (!response.ok) {
+        setErrorCode(typeof body?.code === 'string' ? body.code : `HTTP_${response.status}`);
+        setErrorRequestId(typeof body?.requestId === 'string' ? body.requestId : null);
         setMessage(body?.message ?? `Catalogo non disponibile (HTTP ${response.status}).`);
         return;
       }
@@ -279,6 +281,8 @@ export default function App() {
         ? `${stores.length} punti vendita verificati nel raggio selezionato.`
         : `Nessun punto vendita verificato entro ${radiusKm} km. Il catalogo è in fase di popolamento.`);
     } catch {
+      setErrorCode('NETWORK_ERROR');
+      setErrorRequestId(null);
       setMessage('Backend non raggiungibile. Verifica la connessione e riprova.');
     } finally {
       setLoading(false);
