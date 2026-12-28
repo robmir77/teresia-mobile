@@ -43,7 +43,7 @@ export function BrandMark({ size = 42 }: { size?: number }) {
 
 export function ChoiceChip({ label, active = false, onPress }: { label: string; active?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.choiceChip, active && styles.choiceChipActive, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.choiceChip, active && styles.choiceChipActive, pressed && styles.pressed]}>
       <Text style={[styles.choiceChipText, active && styles.choiceChipTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -52,7 +52,7 @@ export function ChoiceChip({ label, active = false, onPress }: { label: string; 
 export function InlineStatus({ message, tone = 'info', busy = false }: { message: string; tone?: 'info' | 'warning' | 'error'; busy?: boolean }) {
   const toneStyle = tone === 'error' ? styles.inlineError : tone === 'warning' ? styles.inlineWarning : styles.inlineInfo;
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.inlineStatus, toneStyle]}>
+    <View accessibilityRole="text" accessibilityLiveRegion="polite" style={[styles.inlineStatus, toneStyle]}>
       {busy && <ActivityIndicator size="small" color={colors.greenDark} />}
       <Text style={styles.inlineStatusText}>{message}</Text>
     </View>
@@ -61,7 +61,7 @@ export function InlineStatus({ message, tone = 'info', busy = false }: { message
 
 export function StoreResultCard({ leading, title, subtitle, meta, price, selected = false, onPress }: { leading: ReactNode; title: string; subtitle: string; meta: string; price?: string; selected?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [styles.storeResultCard, selected && styles.storeResultSelected, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={[title, subtitle, meta, price].filter(Boolean).join(". ")} accessibilityHint="Mostra il punto vendita sulla mappa" accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [styles.storeResultCard, selected && styles.storeResultSelected, pressed && styles.pressed]}>
       {leading}
       <View style={styles.storeResultCopy}>
         <Text style={styles.storeResultTitle} numberOfLines={1}>{title}</Text>
