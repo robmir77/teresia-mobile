@@ -100,6 +100,7 @@ export default function App() {
   const [results, setResults] = useState<MapOffer[]>([]);
   const [nearbyStores, setNearbyStores] = useState<Store[]>([]);
   const [catalogMode, setCatalogMode] = useState(false);
+  const [selectedRetailerName, setSelectedRetailerName] = useState<string | null>(null);
   const [selectedCatalogStore, setSelectedCatalogStore] = useState<Store | null>(null);
   const [selectedCatalogDetail, setSelectedCatalogDetail] = useState<StoreDetailResponse | null>(null);
   const [selected, setSelected] = useState<MapOffer | null>(null);
@@ -117,10 +118,13 @@ export default function App() {
       : typeof item.store.distanceMeters === 'number' ? item.store.distanceMeters : distanceBetweenMeters(searchOrigin, item.store),
     calculatedDistanceType: item.distanceType ?? item.store.distanceType ?? 'straight_line',
   })), [results, searchOrigin.latitude, searchOrigin.longitude]);
-  const catalogStoresWithDistance = useMemo(() => nearbyStores.map((store) => ({
-    ...store,
-    calculatedDistanceMeters: typeof store.distanceMeters === 'number' ? store.distanceMeters : distanceBetweenMeters(searchOrigin, store),
-  })).sort((a, b) => a.calculatedDistanceMeters - b.calculatedDistanceMeters), [nearbyStores, searchOrigin.latitude, searchOrigin.longitude]);
+  const retailerOptions = useMemo(() => Array.from(new Set(nearbyStores.map((store) => store.retailerName))).sort((a, b) => a.localeCompare(b, 'it')), [nearbyStores]);
+  const catalogStoresWithDistance = useMemo(() => nearbyStores
+    .filter((store) => selectedRetailerName === null || store.retailerName === selectedRetailerName)
+    .map((store) => ({
+      ...store,
+      calculatedDistanceMeters: typeof store.distanceMeters === 'number' ? store.distanceMeters : distanceBetweenMeters(searchOrigin, store),
+    })).sort((a, b) => a.calculatedDistanceMeters - b.calculatedDistanceMeters), [nearbyStores, searchOrigin.latitude, searchOrigin.longitude, selectedRetailerName]);
   const sortedResults = useMemo(() => [...resultsWithDistance].sort((a, b) => {
     if (sortMode === 'distance') return a.calculatedDistanceMeters - b.calculatedDistanceMeters;
     const priceA = typeof a.price?.amount === 'number' ? a.price.amount : Number.POSITIVE_INFINITY;
@@ -181,6 +185,7 @@ export default function App() {
     Keyboard.dismiss();
     setLoading(true);
     setCatalogMode(true);
+    setSelectedRetailerName(null);
     setSelected(null);
     detailRequestId.current += 1;
     setDetailLoading(false);
@@ -386,6 +391,14 @@ export default function App() {
           {!catalogMode && <ChoiceChip label="Prezzo" active={sortMode === 'price'} onPress={() => setSortMode('price')} />}
           <ChoiceChip label="Distanza" active={sortMode === 'distance'} onPress={() => setSortMode('distance')} />
         </View>
+        {catalogMode && retailerOptions.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.retailerFilterRow}>
+            <ChoiceChip label="Tutte" active={selectedRetailerName === null} onPress={() => setSelectedRetailerName(null)} />
+            {retailerOptions.map((retailer) => (
+              <ChoiceChip key={retailer} label={retailer} active={selectedRetailerName === retailer} onPress={() => setSelectedRetailerName(retailer)} />
+            ))}
+          </ScrollView>
+        ) : null}
         {loading ? (
           <InlineStatus message={message} busy />
         ) : catalogMode && selectedCatalogStore ? (
@@ -498,6 +511,7 @@ const styles = StyleSheet.create({
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   resultsTitle: { color: colors.navy, fontSize: 15, fontWeight: '800' },
   sortRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 7 },
+  retailerFilterRow: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingBottom: 8 },
   sortCaption: { color: colors.muted, fontSize: 10, fontWeight: '700', marginRight: 2 },
   sortOption: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.surfaceSoft },
   sortOptionActive: { backgroundColor: colors.green },
