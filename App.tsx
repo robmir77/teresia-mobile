@@ -607,6 +607,7 @@ const styles = StyleSheet.create({
   storeName: { color: colors.text, fontSize: 13, fontWeight: '800' },
   storeAddress: { color: colors.muted, fontSize: 11, marginTop: 3 },
   selectedPrice: { color: colors.green, fontWeight: '900', fontSize: 24, marginTop: 5 },
+  unitPriceText: { color: colors.navy, fontSize: 14, fontWeight: '800', marginTop: 3 },
   sourceText: { color: colors.subtle, fontSize: 9, marginTop: 5 },
   resultList: { marginTop: 8 },
   resultItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingVertical: 8 },
