@@ -156,6 +156,14 @@ export default function App() {
     }
   }
 
+  function filterCatalogByRetailer(retailerName: string | null) {
+    detailRequestId.current += 1;
+    setDetailLoading(false);
+    setSelectedCatalogStore(null);
+    setSelectedCatalogDetail(null);
+    setSelectedRetailerName(retailerName);
+  }
+
   async function selectCatalogStore(store: Store) {
     const requestId = ++detailRequestId.current;
     setSelectedCatalogStore(store);
@@ -393,9 +401,9 @@ export default function App() {
         </View>
         {catalogMode && retailerOptions.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.retailerFilterRow}>
-            <ChoiceChip label="Tutte" active={selectedRetailerName === null} onPress={() => setSelectedRetailerName(null)} />
+            <ChoiceChip label="Tutte" active={selectedRetailerName === null} onPress={() => filterCatalogByRetailer(null)} />
             {retailerOptions.map((retailer) => (
-              <ChoiceChip key={retailer} label={retailer} active={selectedRetailerName === retailer} onPress={() => setSelectedRetailerName(retailer)} />
+              <ChoiceChip key={retailer} label={retailer} active={selectedRetailerName === retailer} onPress={() => filterCatalogByRetailer(retailer)} />
             ))}
           </ScrollView>
         ) : null}
