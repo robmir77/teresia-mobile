@@ -395,7 +395,7 @@ export default function App() {
       <ScrollView style={styles.resultsPanel} contentContainerStyle={styles.resultsContent} keyboardShouldPersistTaps="handled">
         <View style={styles.resultsHeader}>
           <Text style={styles.resultsTitle}>{catalogMode ? 'Supermercati nei dintorni' : 'Prezzi nei dintorni'}</Text>
-          <StatusTag label={catalogMode ? 'CATALOGO' : 'LIVE'} />
+          <StatusTag label={catalogMode ? 'CATALOGO' : checkedAt ? 'LIVE' : 'NON DISPONIBILE'} tone={catalogMode || checkedAt ? 'green' : 'orange'} />
         </View>
         <View style={styles.sortRow}>
           <Text style={styles.sortCaption}>Ordina per</Text>
