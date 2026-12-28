@@ -460,10 +460,7 @@ export default function App() {
           <Text style={styles.sourceText}>
             {errorCode}{errorRequestId ? ` · Riferimento ${errorRequestId}` : ''}
           </Text>
-        ) : null
-        /* keep the availability metadata below the status */}
-        {false ? <InlineStatus message="" /> : null}
-        )}
+        ) : null}
         {checkedAt && (
           <Text style={styles.sourceText}>
             Verifica: {new Date(checkedAt).toLocaleString()} · copertura: {completeness ?? 'n/d'}
