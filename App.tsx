@@ -145,13 +145,24 @@ export default function App() {
       ...store,
       calculatedDistanceMeters: typeof store.distanceMeters === 'number' ? store.distanceMeters : distanceBetweenMeters(searchOrigin, store),
     })).sort((a, b) => a.calculatedDistanceMeters - b.calculatedDistanceMeters), [nearbyStores, searchOrigin.latitude, searchOrigin.longitude, selectedRetailerName]);
+  const unitPriceReference = resultsWithDistance.find((item) =>
+    item.comparisonStatus === 'comparable'
+    && typeof item.price?.unitAmount === 'number'
+    && typeof item.price?.unit === 'string'
+  );
   const sortedResults = useMemo(() => [...resultsWithDistance].sort((a, b) => {
     if (sortMode === 'distance') return a.calculatedDistanceMeters - b.calculatedDistanceMeters;
-    if (sortMode === 'unitPrice') {
-      const comparableA = a.comparisonStatus === 'comparable' && typeof a.price?.unitAmount === 'number';
-      const comparableB = b.comparisonStatus === 'comparable' && typeof b.price?.unitAmount === 'number';
-      if (comparableA !== comparableB) return comparableA ? -1 : 1;
-      if (comparableA && comparableB) {
+    if (sortMode === 'unitPrice' && unitPriceReference?.price) {
+      const isComparableA = a.comparisonStatus === 'comparable'
+        && a.price?.unit === unitPriceReference.price.unit
+        && (a.price?.currency ?? 'EUR') === (unitPriceReference.price.currency ?? 'EUR')
+        && typeof a.price?.unitAmount === 'number';
+      const isComparableB = b.comparisonStatus === 'comparable'
+        && b.price?.unit === unitPriceReference.price.unit
+        && (b.price?.currency ?? 'EUR') === (unitPriceReference.price.currency ?? 'EUR')
+        && typeof b.price?.unitAmount === 'number';
+      if (isComparableA !== isComparableB) return isComparableA ? -1 : 1;
+      if (isComparableA && isComparableB) {
         const unitDifference = (a.price?.unitAmount ?? Number.POSITIVE_INFINITY) - (b.price?.unitAmount ?? Number.POSITIVE_INFINITY);
         if (unitDifference !== 0) return unitDifference;
       }
@@ -159,7 +170,7 @@ export default function App() {
     const priceA = typeof a.price?.amount === 'number' ? a.price.amount : Number.POSITIVE_INFINITY;
     const priceB = typeof b.price?.amount === 'number' ? b.price.amount : Number.POSITIVE_INFINITY;
     return priceA - priceB;
-  }), [resultsWithDistance, sortMode]);
+  }), [resultsWithDistance, sortMode, unitPriceReference]);
   const markerResults = useMemo(() => sortedResults.filter((item) =>
     Number.isFinite(item.store.latitude) && Number.isFinite(item.store.longitude)
   ), [sortedResults]);
