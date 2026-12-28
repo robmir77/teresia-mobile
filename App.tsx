@@ -61,7 +61,7 @@ const MILAN: Region = {
 
 const API_BASE_URL = String(process.env.EXPO_PUBLIC_API_BASE_URL ?? '').replace(/\/$/, '');
 
-type SearchSort = 'price' | 'distance';
+type SearchSort = 'price' | 'unitPrice' | 'distance';
 
 function distanceBetweenMeters(from: { latitude: number; longitude: number }, to: { latitude: number; longitude: number }): number {
   const radians = (degrees: number) => degrees * Math.PI / 180;
@@ -75,6 +75,24 @@ function distanceBetweenMeters(from: { latitude: number; longitude: number }, to
 function formatDistance(meters: number): string {
   if (meters < 1000) return Math.round(meters / 10) * 10 + ' m';
   return (meters / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' km';
+}
+
+function formatMoney(amount: number, currency = 'EUR'): string {
+  try {
+    return new Intl.NumberFormat('it-IT', { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
+  } catch {
+    return amount.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + currency;
+  }
+}
+
+function formatPackageQuantity(quantity?: number | null, unit?: string | null): string | null {
+  if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0 || !unit) return null;
+  return quantity.toLocaleString('it-IT', { maximumFractionDigits: 3 }) + ' ' + unit;
+}
+
+function formatUnitPrice(amount?: number | null, unit?: string | null, currency = 'EUR'): string | null {
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || !unit) return null;
+  return formatMoney(amount, currency) + ' ' + unit.replace(/^€\\s*/, '');
 }
 
 function StoreAvatar({ name, imageUrl, size = 44 }: { name: string; imageUrl?: string | null; size?: number }) {
@@ -129,6 +147,15 @@ export default function App() {
     })).sort((a, b) => a.calculatedDistanceMeters - b.calculatedDistanceMeters), [nearbyStores, searchOrigin.latitude, searchOrigin.longitude, selectedRetailerName]);
   const sortedResults = useMemo(() => [...resultsWithDistance].sort((a, b) => {
     if (sortMode === 'distance') return a.calculatedDistanceMeters - b.calculatedDistanceMeters;
+    if (sortMode === 'unitPrice') {
+      const comparableA = a.comparisonStatus === 'comparable' && typeof a.price?.unitAmount === 'number';
+      const comparableB = b.comparisonStatus === 'comparable' && typeof b.price?.unitAmount === 'number';
+      if (comparableA !== comparableB) return comparableA ? -1 : 1;
+      if (comparableA && comparableB) {
+        const unitDifference = (a.price?.unitAmount ?? Number.POSITIVE_INFINITY) - (b.price?.unitAmount ?? Number.POSITIVE_INFINITY);
+        if (unitDifference !== 0) return unitDifference;
+      }
+    }
     const priceA = typeof a.price?.amount === 'number' ? a.price.amount : Number.POSITIVE_INFINITY;
     const priceB = typeof b.price?.amount === 'number' ? b.price.amount : Number.POSITIVE_INFINITY;
     return priceA - priceB;
@@ -453,8 +480,16 @@ export default function App() {
               </View>
             </View>
             <Text style={styles.selectedPrice}>
-              {typeof selected.price?.amount === 'number' ? `€ ${selected.price.amount.toFixed(2)}` : 'Prezzo non disponibile'}
+              {typeof selected.price?.amount === 'number' ? formatMoney(selected.price.amount, selected.price.currency) : 'Prezzo non disponibile'}
             </Text>
+            {formatPackageQuantity(selected.product?.packageQuantity, selected.product?.packageUnit) ? (
+              <Text style={styles.sourceText}>Confezione: {formatPackageQuantity(selected.product?.packageQuantity, selected.product?.packageUnit)}</Text>
+            ) : null}
+            {formatUnitPrice(selected.price?.unitAmount, selected.price?.unit, selected.price?.currency) ? (
+              <Text style={styles.unitPriceText}>Prezzo unitario: {formatUnitPrice(selected.price?.unitAmount, selected.price?.unit, selected.price?.currency)}</Text>
+            ) : (
+              <Text style={styles.sourceText}>Prezzo unitario non disponibile: quantità o unità non dichiarata.</Text>
+            )}
             <Text style={styles.sourceText}>Fonte: {selected.source.name} · verificato {new Date(selected.checkedAt).toLocaleString()}</Text>
           </View>
         ) : (
@@ -492,8 +527,8 @@ export default function App() {
                 leading={<StoreAvatar name={item.store.retailerName} imageUrl={item.store.imageUrl} size={42} />}
                 title={item.store.retailerName}
                 subtitle={item.store.name + ' · ' + item.store.address}
-                meta={formatDistance(item.calculatedDistanceMeters) + (item.calculatedDistanceType === 'route' ? ' su percorso' : userLocation ? ' in linea d’aria da te' : ' in linea d’aria dal centro mappa')}
-                price={typeof item.price?.amount === 'number' ? '€ ' + item.price.amount.toFixed(2) : '—'}
+                meta={[formatDistance(item.calculatedDistanceMeters) + (item.calculatedDistanceType === 'route' ? ' su percorso' : userLocation ? ' in linea d’aria da te' : ' in linea d’aria dal centro mappa'), formatPackageQuantity(item.product?.packageQuantity, item.product?.packageUnit), formatUnitPrice(item.price?.unitAmount, item.price?.unit, item.price?.currency)].filter(Boolean).join(' · ')}
+                price={typeof item.price?.amount === 'number' ? formatMoney(item.price.amount, item.price.currency) : '—'}
                 selected={selected?.source.id === item.source.id && selected?.store.id === item.store.id}
                 onPress={() => setSelected(item)}
               />
