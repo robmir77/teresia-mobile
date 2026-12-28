@@ -314,8 +314,11 @@ export default function App() {
             returnKeyType="search"
             placeholder="Cerca un prodotto, una marca…"
             placeholderTextColor={colors.placeholder}
+            maxLength={160}
+            autoCorrect={false}
             style={styles.searchInput}
             accessibilityLabel="Cerca un prodotto"
+            accessibilityHint="Inserisci almeno due caratteri e avvia Cerca prezzi"
           />
           {query.length > 0 && (
             <Pressable onPress={() => setQuery('')} accessibilityLabel="Cancella ricerca">
@@ -382,7 +385,7 @@ export default function App() {
         <View style={styles.mapFooter}>
           <Text style={styles.mapFooterText}>Raggio</Text>
           {[2, 5, 10, 20].map((value) => (
-            <Pressable key={value} onPress={() => setRadiusKm(value)} style={[styles.radiusOption, radiusKm === value && styles.radiusSelected]}>
+            <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Raggio di ricerca ${value} chilometri`} accessibilityState={{ selected: radiusKm === value }} onPress={() => setRadiusKm(value)} style={[styles.radiusOption, radiusKm === value && styles.radiusSelected]}>
               <Text style={[styles.radiusText, radiusKm === value && styles.radiusSelectedText]}>{value} km</Text>
             </Pressable>
           ))}
