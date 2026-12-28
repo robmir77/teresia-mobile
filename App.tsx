@@ -110,6 +110,8 @@ export default function App() {
   const [message, setMessage] = useState('Cerca un prodotto per confrontare i prezzi nei supermercati vicini.');
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [completeness, setCompleteness] = useState<SearchResponse['completeness'] | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [errorRequestId, setErrorRequestId] = useState<string | null>(null);
 
   const searchOrigin = userLocation ?? { latitude: region.latitude, longitude: region.longitude };
   const resultsWithDistance = useMemo(() => results.map((item) => ({
@@ -237,16 +239,22 @@ export default function App() {
   async function search() {
     const normalizedQuery = query.trim();
     if (normalizedQuery.length < 2) {
+      setErrorCode('INVALID_QUERY');
+      setErrorRequestId(null);
       setMessage('Inserisci almeno due caratteri per cercare un prodotto.');
       return;
     }
     if (!API_BASE_URL) {
+      setErrorCode('API_NOT_CONFIGURED');
+      setErrorRequestId(null);
       setMessage('Backend non configurato: imposta EXPO_PUBLIC_API_BASE_URL nell’ambiente di build.');
       return;
     }
 
     Keyboard.dismiss();
     setLoading(true);
+    setErrorCode(null);
+    setErrorRequestId(null);
     setCatalogMode(false);
     setSelectedCatalogStore(null);
     setNearbyStores([]);
@@ -272,9 +280,13 @@ export default function App() {
       });
       const body = await response.json().catch(() => null);
       if (!response.ok) {
+        setErrorCode(typeof body?.code === 'string' ? body.code : `HTTP_${response.status}`);
+        setErrorRequestId(typeof body?.requestId === 'string' ? body.requestId : null);
         setMessage(body?.message ?? `Ricerca non disponibile (HTTP ${response.status}).`);
         return;
       }
+      setErrorCode(null);
+      setErrorRequestId(null);
       const data = body as SearchResponse;
       setResults(Array.isArray(data.results) ? data.results : []);
       setCheckedAt(data.checkedAt ?? null);
@@ -283,6 +295,8 @@ export default function App() {
         ? `${data.results.length} risultati ricevuti dalle fonti interrogate.`
         : 'Nessun prezzo verificabile per questa ricerca e area.');
     } catch {
+      setErrorCode('NETWORK_ERROR');
+      setErrorRequestId(null);
       setMessage('Backend non raggiungibile. Verifica la connessione e riprova.');
     } finally {
       setLoading(false);
@@ -440,7 +454,15 @@ export default function App() {
             <Text style={styles.sourceText}>Fonte: {selected.source.name} · verificato {new Date(selected.checkedAt).toLocaleString()}</Text>
           </View>
         ) : (
-          <InlineStatus message={message} tone="info" />
+          <InlineStatus message={message} tone={errorCode === 'NO_AUTHORIZED_LIVE_SOURCES' ? 'warning' : errorCode ? 'error' : 'info'} />
+        )}
+        {errorCode ? (
+          <Text style={styles.sourceText}>
+            {errorCode}{errorRequestId ? ` · Riferimento ${errorRequestId}` : ''}
+          </Text>
+        ) : null
+        /* keep the availability metadata below the status */}
+        {false ? <InlineStatus message="" /> : null}
         )}
         {checkedAt && (
           <Text style={styles.sourceText}>
