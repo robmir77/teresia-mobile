@@ -5,6 +5,7 @@ import {
   Keyboard,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -257,7 +258,7 @@ export default function App() {
             <Text style={styles.tagline}>Il navigatore dei prezzi</Text>
           </View>
         </View>
-        <Pressable onPress={useMyLocation} style={styles.locationButton}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Usa la mia posizione" onPress={useMyLocation} style={styles.locationButton}>
           <Text style={styles.locationButtonText}>◎ La mia posizione</Text>
         </Pressable>
       </View>
@@ -281,8 +282,10 @@ export default function App() {
             </Pressable>
           )}
         </View>
-        <ActionButton label="Cerca prezzi" onPress={search} loading={loading && !catalogMode} disabled={loading} style={styles.searchButton} />
-        <ActionButton label="Negozi" variant="secondary" onPress={searchNearbyStores} loading={loading && catalogMode} disabled={loading} style={styles.catalogButton} />
+        <View style={styles.searchActions}>
+          <ActionButton label="Cerca prezzi" onPress={search} loading={loading && !catalogMode} disabled={loading} style={styles.searchButton} />
+          <ActionButton label="Negozi" variant="secondary" onPress={searchNearbyStores} loading={loading && catalogMode} disabled={loading} style={styles.catalogButton} />
+        </View>
       </View>
 
       <View style={styles.mapContainer}>
@@ -345,7 +348,7 @@ export default function App() {
         </View>
       </View>
 
-      <View style={styles.resultsPanel}>
+      <ScrollView style={styles.resultsPanel} contentContainerStyle={styles.resultsContent} keyboardShouldPersistTaps="handled">
         <View style={styles.resultsHeader}>
           <Text style={styles.resultsTitle}>{catalogMode ? 'Supermercati nei dintorni' : 'Prezzi nei dintorni'}</Text>
           <StatusTag label={catalogMode ? 'CATALOGO' : 'LIVE'} />
@@ -419,7 +422,7 @@ export default function App() {
             ))}
           </View>
         )}
-      </View>
+      </ScrollView>
       <Text style={styles.footer}>I prezzi vengono richiesti al backend a ogni ricerca. Nessuna offerta è salvata sul dispositivo.</Text>
     </View>
   );
@@ -433,14 +436,15 @@ const styles = StyleSheet.create({
   tagline: { color: colors.muted, fontSize: 11, marginTop: -2 },
   locationButton: { backgroundColor: colors.greenSoft, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18 },
   locationButtonText: { color: colors.greenDark, fontWeight: '700', fontSize: 11 },
-  searchPanel: { paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', gap: 8 },
-  searchInputWrap: { flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  searchPanel: { paddingHorizontal: 16, paddingBottom: 12, gap: 8 },
+  searchInputWrap: { width: '100%', minHeight: 48, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   searchIcon: { fontSize: 25, color: colors.muted, marginRight: 7 },
   searchInput: { flex: 1, color: colors.text, fontSize: 14, paddingVertical: 10 },
   clearText: { fontSize: 23, color: colors.muted, paddingHorizontal: 5 },
-  searchButton: { minWidth: 104 },
+  searchActions: { flexDirection: 'row', gap: 8 },
+  searchButton: { flex: 1 },
   disabled: { opacity: 0.65 },
-  catalogButton: { minWidth: 68, paddingHorizontal: 10 },
+  catalogButton: { flex: 1, paddingHorizontal: 10 },
   mapContainer: { flex: 1, minHeight: 240, marginHorizontal: 10, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.mapSurface },
   mapHint: { position: 'absolute', top: '36%', alignSelf: 'center', maxWidth: 250, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center' },
   mapHintTitle: { fontWeight: '800', color: colors.navy, fontSize: 15 },
@@ -458,7 +462,8 @@ const styles = StyleSheet.create({
   priceMarkerText: { color: colors.white, fontWeight: '900', fontSize: 12 },
   callout: { minWidth: 150, gap: 3, padding: 3 },
   calloutTitle: { fontWeight: '800', color: colors.navy },
-  resultsPanel: { backgroundColor: colors.white, marginTop: 10, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 12, borderTopLeftRadius: 26, borderTopRightRadius: 26, minHeight: 130 },
+  resultsPanel: { flexGrow: 0, maxHeight: 300, backgroundColor: colors.white, marginTop: 10, paddingHorizontal: 18, paddingTop: 13, borderTopLeftRadius: 26, borderTopRightRadius: 26, minHeight: 130 },
+  resultsContent: { paddingBottom: 12 },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   resultsTitle: { color: colors.navy, fontSize: 15, fontWeight: '800' },
   sortRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 7 },
