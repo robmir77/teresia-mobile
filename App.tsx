@@ -41,6 +41,7 @@ type MapOffer = {
 };
 
 type NearbyStoresResponse = { items: Store[] };
+type StoreDetailResponse = { store: Store; phone?: string | null; website?: string | null };
 
 type SearchResponse = {
   requestId: string;
@@ -100,8 +101,10 @@ export default function App() {
   const [nearbyStores, setNearbyStores] = useState<Store[]>([]);
   const [catalogMode, setCatalogMode] = useState(false);
   const [selectedCatalogStore, setSelectedCatalogStore] = useState<Store | null>(null);
+  const [selectedCatalogDetail, setSelectedCatalogDetail] = useState<StoreDetailResponse | null>(null);
   const [selected, setSelected] = useState<MapOffer | null>(null);
   const [loading, setLoading] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [message, setMessage] = useState('Cerca un prodotto per confrontare i prezzi nei supermercati vicini.');
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [completeness, setCompleteness] = useState<SearchResponse['completeness'] | null>(null);
@@ -148,6 +151,26 @@ export default function App() {
     }
   }
 
+  async function selectCatalogStore(store: Store) {
+    setSelectedCatalogStore(store);
+    setSelectedCatalogDetail(null);
+    if (!API_BASE_URL) return;
+    setDetailLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/stores/${encodeURIComponent(store.id)}`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      });
+      if (!response.ok) return;
+      const detail = await response.json() as StoreDetailResponse;
+      if (detail.store?.id === store.id) setSelectedCatalogDetail(detail);
+    } catch {
+      // The summary remains usable when optional detail data is unavailable.
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
   async function searchNearbyStores() {
     if (!API_BASE_URL) {
       setMessage('Backend non configurato: imposta EXPO_PUBLIC_API_BASE_URL nell’ambiente di build.');
@@ -158,6 +181,7 @@ export default function App() {
     setCatalogMode(true);
     setSelected(null);
     setSelectedCatalogStore(null);
+    setSelectedCatalogDetail(null);
     setResults([]);
     setNearbyStores([]);
     setCheckedAt(null);
@@ -319,9 +343,9 @@ export default function App() {
             </Marker>
           ))}
           {catalogMode && catalogStoresWithDistance.map((item) => (
-            <Marker key={item.id} coordinate={{ latitude: item.latitude, longitude: item.longitude }} onPress={() => setSelectedCatalogStore(item)}>
+            <Marker key={item.id} coordinate={{ latitude: item.latitude, longitude: item.longitude }} onPress={() => selectCatalogStore(item)}>
               <View style={styles.storeMarker}><Text style={styles.storeMarkerText}>{item.retailerName}</Text></View>
-              <Callout onPress={() => setSelectedCatalogStore(item)}>
+              <Callout onPress={() => selectCatalogStore(item)}>
                 <View style={styles.callout}>
                   <Text style={styles.calloutTitle}>{item.retailerName}</Text>
                   <Text>{item.name}</Text>
@@ -367,6 +391,9 @@ export default function App() {
               <Text style={styles.storeName}>{selectedCatalogStore.retailerName} · {selectedCatalogStore.name}</Text>
               <Text style={styles.storeAddress}>{selectedCatalogStore.address}</Text>
               <Text style={styles.distanceText}>{formatDistance(catalogStoresWithDistance.find((item) => item.id === selectedCatalogStore.id)?.calculatedDistanceMeters ?? distanceBetweenMeters(searchOrigin, selectedCatalogStore))} in linea d’aria</Text>
+              {detailLoading && <Text style={styles.sourceText}>Caricamento dettagli…</Text>}
+              {selectedCatalogDetail?.phone ? <Text style={styles.storeAddress}>Telefono: {selectedCatalogDetail.phone}</Text> : null}
+              {selectedCatalogDetail?.website ? <Text style={styles.storeAddress}>Sito: {selectedCatalogDetail.website}</Text> : null}
             </View>
           </View>
         ) : selected ? (
@@ -401,7 +428,7 @@ export default function App() {
                 title={item.retailerName + ' · ' + item.name}
                 subtitle={item.address}
                 meta={formatDistance(item.calculatedDistanceMeters) + ' in linea d’aria'}
-                onPress={() => setSelectedCatalogStore(item)}
+                onPress={() => selectCatalogStore(item)}
               />
             ))}
           </View>
