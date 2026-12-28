@@ -189,11 +189,15 @@ export default function App() {
 
   async function searchNearbyStores() {
     if (!API_BASE_URL) {
+      setErrorCode('API_NOT_CONFIGURED');
+      setErrorRequestId(null);
       setMessage('Backend non configurato: imposta EXPO_PUBLIC_API_BASE_URL nell’ambiente di build.');
       return;
     }
     Keyboard.dismiss();
     setLoading(true);
+    setErrorCode(null);
+    setErrorRequestId(null);
     setCatalogMode(true);
     setSelectedRetailerName(null);
     setSelected(null);
