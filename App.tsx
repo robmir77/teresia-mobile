@@ -11,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import MapView, { Callout, Marker, Region } from 'react-native-maps';
+import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import { colors } from './src/theme/tokens';
 import { ActionButton, BrandMark, ChoiceChip, InlineStatus, StatusTag, StoreResultCard } from './src/components/ui';
@@ -52,7 +52,11 @@ type SearchResponse = {
   completeness: 'complete' | 'partial' | 'unavailable';
 };
 
-const MILAN: Region = {
+type MapRegion = { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number };
+
+const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+
+const MILAN: MapRegion = {
   latitude: 45.4642,
   longitude: 9.19,
   latitudeDelta: 0.075,
@@ -112,7 +116,9 @@ function StoreAvatar({ name, imageUrl, size = 44 }: { name: string; imageUrl?: s
 export default function App() {
   const [query, setQuery] = useState('');
   const [radiusKm, setRadiusKm] = useState(5);
-  const [region, setRegion] = useState<Region>(MILAN);
+  const [region, setRegion] = useState<MapRegion>(MILAN);
+  const [cameraRevision, setCameraRevision] = useState(0);
+  const [mapError, setMapError] = useState(false);
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [sortMode, setSortMode] = useState<SearchSort>('price');
   const [results, setResults] = useState<MapOffer[]>([]);
@@ -190,6 +196,7 @@ export default function App() {
         latitudeDelta: 0.045,
         longitudeDelta: 0.045,
       });
+      setCameraRevision((revision) => revision + 1);
       setMessage('Posizione rilevata. La distanza dei supermercati sarà calcolata da qui. Cerca un prodotto.');
     } catch {
       setMessage('Non è stato possibile rilevare la posizione. Puoi spostare la mappa manualmente.');
@@ -389,49 +396,61 @@ export default function App() {
       </View>
 
       <View style={styles.mapContainer}>
-        <MapView
+        <Map
           style={StyleSheet.absoluteFill}
-          region={region}
-          onRegionChangeComplete={setRegion}
-          showsUserLocation={!!userLocation}
-          showsMyLocationButton={false}
-          toolbarEnabled={false}
+          mapStyle={MAP_STYLE_URL}
+          onRegionDidChange={(event) => {
+            const [longitude, latitude] = event.nativeEvent.center;
+            setRegion((current) => ({ ...current, latitude, longitude }));
+          }}
+          onDidFinishLoadingMap={() => setMapError(false)}
+          onDidFailLoadingMap={() => setMapError(true)}
         >
+          <Camera
+            key={cameraRevision}
+            initialViewState={{ center: [region.longitude, region.latitude], zoom: 12 }}
+          />
+          {userLocation ? (
+            <Marker
+              id="teresia-user-location"
+              lngLat={[userLocation.longitude, userLocation.latitude]}
+              anchor="center"
+            >
+              <View style={styles.userLocationMarker} />
+            </Marker>
+          ) : null}
           {!catalogMode && markerResults.map((item) => (
             <Marker
               key={`${item.source.id}-${item.store.id}`}
-              coordinate={{ latitude: item.store.latitude, longitude: item.store.longitude }}
+              id={`${item.source.id}-${item.store.id}`}
+              lngLat={[item.store.longitude, item.store.latitude]}
               onPress={() => setSelected(item)}
+              anchor="bottom"
             >
               <View style={[styles.priceMarker, selected?.store.id === item.store.id && styles.selectedMarker]}>
                 <Text style={styles.priceMarkerText}>
                   {typeof item.price?.amount === 'number' ? `€${item.price.amount.toFixed(2)}` : 'Prezzo n/d'}
                 </Text>
               </View>
-              <Callout onPress={() => setSelected(item)}>
-                <View style={styles.callout}>
-                  <Text style={styles.calloutTitle}>{item.store.retailerName}</Text>
-                  <Text>{item.store.name}</Text>
-                  <Text>{item.store.address}</Text>
-                  <Text>{formatDistance(item.calculatedDistanceMeters)} · {item.calculatedDistanceType === 'route' ? 'percorso stradale' : 'linea d’aria'}</Text>
-                </View>
-              </Callout>
             </Marker>
           ))}
           {catalogMode && catalogStoresWithDistance.map((item) => (
-            <Marker key={item.id} coordinate={{ latitude: item.latitude, longitude: item.longitude }} onPress={() => selectCatalogStore(item)}>
+            <Marker
+              key={item.id}
+              id={item.id}
+              lngLat={[item.longitude, item.latitude]}
+              onPress={() => selectCatalogStore(item)}
+              anchor="bottom"
+            >
               <View style={styles.storeMarker}><Text style={styles.storeMarkerText}>{item.retailerName}</Text></View>
-              <Callout onPress={() => selectCatalogStore(item)}>
-                <View style={styles.callout}>
-                  <Text style={styles.calloutTitle}>{item.retailerName}</Text>
-                  <Text>{item.name}</Text>
-                  <Text>{item.address}</Text>
-                  <Text>{formatDistance(item.calculatedDistanceMeters)} · linea d’aria</Text>
-                </View>
-              </Callout>
             </Marker>
           ))}
-        </MapView>
+        </Map>
+        {mapError ? (
+          <View pointerEvents="none" style={styles.mapError}>
+            <Text style={styles.mapErrorText}>Cartografia temporaneamente non disponibile. Puoi continuare a consultare l’elenco dei risultati.</Text>
+          </View>
+        ) : null}
         {(!catalogMode && markerResults.length === 0) || (catalogMode && catalogStoresWithDistance.length === 0) ? (
           <View style={styles.mapHint}>
             <Text style={styles.mapHintTitle}>{catalogMode ? 'Catalogo in preparazione' : 'Trova il prezzo migliore'}</Text>
@@ -572,6 +591,9 @@ const styles = StyleSheet.create({
   catalogButton: { flex: 1, paddingHorizontal: 10 },
   mapContainer: { flex: 1, minHeight: 240, marginHorizontal: 10, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.mapSurface },
   mapHint: { position: 'absolute', top: '36%', alignSelf: 'center', maxWidth: 250, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center' },
+  mapError: { position: 'absolute', top: 10, left: 10, right: 10, padding: 9, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.95)' },
+  mapErrorText: { color: colors.textSecondary, fontSize: 10, textAlign: 'center' },
+  userLocationMarker: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#2878E5', borderWidth: 4, borderColor: colors.white, elevation: 4 },
   mapHintTitle: { fontWeight: '800', color: colors.navy, fontSize: 15 },
   mapHintText: { color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: 5, lineHeight: 17 },
   mapFooter: { position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 13, paddingHorizontal: 9, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5 },

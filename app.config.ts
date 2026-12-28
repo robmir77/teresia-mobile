@@ -27,12 +27,7 @@ const config: ExpoConfig = {
           'Teresia usa la posizione per trovare i supermercati vicini e confrontare i prezzi dei prodotti.',
       },
     ],
-    [
-      'react-native-maps',
-      {
-        androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '',
-      },
-    ],
+    '@maplibre/maplibre-react-native',
   ],
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? '',
