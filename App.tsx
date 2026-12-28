@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -105,6 +105,7 @@ export default function App() {
   const [selected, setSelected] = useState<MapOffer | null>(null);
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const detailRequestId = useRef(0);
   const [message, setMessage] = useState('Cerca un prodotto per confrontare i prezzi nei supermercati vicini.');
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [completeness, setCompleteness] = useState<SearchResponse['completeness'] | null>(null);
@@ -152,6 +153,7 @@ export default function App() {
   }
 
   async function selectCatalogStore(store: Store) {
+    const requestId = ++detailRequestId.current;
     setSelectedCatalogStore(store);
     setSelectedCatalogDetail(null);
     if (!API_BASE_URL) return;
@@ -163,11 +165,11 @@ export default function App() {
       });
       if (!response.ok) return;
       const detail = await response.json() as StoreDetailResponse;
-      if (detail.store?.id === store.id) setSelectedCatalogDetail(detail);
+      if (requestId === detailRequestId.current && detail.store?.id === store.id) setSelectedCatalogDetail(detail);
     } catch {
       // The summary remains usable when optional detail data is unavailable.
     } finally {
-      setDetailLoading(false);
+      if (requestId === detailRequestId.current) setDetailLoading(false);
     }
   }
 
@@ -180,6 +182,8 @@ export default function App() {
     setLoading(true);
     setCatalogMode(true);
     setSelected(null);
+    detailRequestId.current += 1;
+    setDetailLoading(false);
     setSelectedCatalogStore(null);
     setSelectedCatalogDetail(null);
     setResults([]);
@@ -392,8 +396,8 @@ export default function App() {
               <Text style={styles.storeAddress}>{selectedCatalogStore.address}</Text>
               <Text style={styles.distanceText}>{formatDistance(catalogStoresWithDistance.find((item) => item.id === selectedCatalogStore.id)?.calculatedDistanceMeters ?? distanceBetweenMeters(searchOrigin, selectedCatalogStore))} in linea d’aria</Text>
               {detailLoading && <Text style={styles.sourceText}>Caricamento dettagli…</Text>}
-              {selectedCatalogDetail?.phone ? <Text style={styles.storeAddress}>Telefono: {selectedCatalogDetail.phone}</Text> : null}
-              {selectedCatalogDetail?.website ? <Text style={styles.storeAddress}>Sito: {selectedCatalogDetail.website}</Text> : null}
+              {selectedCatalogDetail?.store.id === selectedCatalogStore.id && selectedCatalogDetail.phone ? <Text style={styles.storeAddress}>Telefono: {selectedCatalogDetail.phone}</Text> : null}
+              {selectedCatalogDetail?.store.id === selectedCatalogStore.id && selectedCatalogDetail.website ? <Text style={styles.storeAddress}>Sito: {selectedCatalogDetail.website}</Text> : null}
             </View>
           </View>
         ) : selected ? (
