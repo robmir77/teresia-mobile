@@ -490,6 +490,7 @@ export default function App() {
                 <Text style={styles.distanceText}>{formatDistance(resultsWithDistance.find((item) => item.store.id === selected.store.id)?.calculatedDistanceMeters ?? distanceBetweenMeters(searchOrigin, selected.store))} {(selected.distanceType ?? selected.store.distanceType) === 'route' ? 'su percorso' : userLocation ? 'in linea d’aria da te' : 'in linea d’aria dal centro mappa'}</Text>
               </View>
             </View>
+            <Text style={styles.sourceText}>Prezzo confezione</Text>
             <Text style={styles.selectedPrice}>
               {typeof selected.price?.amount === 'number' ? formatMoney(selected.price.amount, selected.price.currency) : 'Prezzo non disponibile'}
             </Text>
@@ -499,7 +500,7 @@ export default function App() {
             {formatUnitPrice(selected.price?.unitAmount, selected.price?.unit, selected.price?.currency) ? (
               <Text style={styles.unitPriceText}>Prezzo unitario: {formatUnitPrice(selected.price?.unitAmount, selected.price?.unit, selected.price?.currency)}</Text>
             ) : (
-              <Text style={styles.sourceText}>Prezzo unitario non disponibile: quantità o unità non dichiarata.</Text>
+              <Text style={styles.sourceText}>Prezzo unitario non disponibile: quantità o unità non dichiarata o non supportata.</Text>
             )}
             <Text style={styles.sourceText}>Fonte: {selected.source.name} · verificato {new Date(selected.checkedAt).toLocaleString()}</Text>
           </View>
@@ -538,7 +539,7 @@ export default function App() {
                 leading={<StoreAvatar name={item.store.retailerName} imageUrl={item.store.imageUrl} size={42} />}
                 title={item.store.retailerName}
                 subtitle={item.store.name + ' · ' + item.store.address}
-                meta={[formatDistance(item.calculatedDistanceMeters) + (item.calculatedDistanceType === 'route' ? ' su percorso' : userLocation ? ' in linea d’aria da te' : ' in linea d’aria dal centro mappa'), formatPackageQuantity(item.product?.packageQuantity, item.product?.packageUnit), formatUnitPrice(item.price?.unitAmount, item.price?.unit, item.price?.currency)].filter(Boolean).join(' · ')}
+                meta={[formatDistance(item.calculatedDistanceMeters) + (item.calculatedDistanceType === 'route' ? ' su percorso' : userLocation ? ' in linea d’aria da te' : ' in linea d’aria dal centro mappa'), formatPackageQuantity(item.product?.packageQuantity, item.product?.packageUnit) ? 'Confezione ' + formatPackageQuantity(item.product?.packageQuantity, item.product?.packageUnit) : null, formatUnitPrice(item.price?.unitAmount, item.price?.unit, item.price?.currency) ? 'Unitario ' + formatUnitPrice(item.price?.unitAmount, item.price?.unit, item.price?.currency) : null].filter(Boolean).join(' · ')}
                 price={typeof item.price?.amount === 'number' ? formatMoney(item.price.amount, item.price.currency) : '—'}
                 selected={selected?.source.id === item.source.id && selected?.store.id === item.store.id}
                 onPress={() => setSelected(item)}
