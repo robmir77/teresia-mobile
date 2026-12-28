@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -351,6 +351,11 @@ export default function App() {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    // Open the demo on the verified store map; price search remains user-initiated.
+    if (API_BASE_URL) void searchNearbyStores();
+  }, []);
 
   return (
     <View style={styles.screen}>
