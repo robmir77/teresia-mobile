@@ -92,7 +92,7 @@ function formatPackageQuantity(quantity?: number | null, unit?: string | null): 
 
 function formatUnitPrice(amount?: number | null, unit?: string | null, currency = 'EUR'): string | null {
   if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || !unit) return null;
-  return formatMoney(amount, currency) + ' ' + unit.replace(/^€\\s*/, '');
+  return formatMoney(amount, currency) + ' ' + unit.replace(/^€\s*/, '');
 }
 
 function StoreAvatar({ name, imageUrl, size = 44 }: { name: string; imageUrl?: string | null; size?: number }) {
