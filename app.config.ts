@@ -7,6 +7,7 @@ const config: ExpoConfig = {
   version: '0.1.0',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
+  icon: './assets/icon.png',
   ios: {
     bundleIdentifier: 'it.teresia.app',
     supportsTablet: true,
@@ -18,6 +19,10 @@ const config: ExpoConfig = {
   android: {
     package: 'it.teresia.app',
     permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      backgroundColor: '#061943',
+    },
   },
   plugins: [
     [
