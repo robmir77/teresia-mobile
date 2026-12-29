@@ -1,9 +1,11 @@
 import { mkdir, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import sharp from 'sharp';
 
-const root = new URL('../assets/', import.meta.url);
-const svg = await readFile(new URL('icon-mark.svg', root));
-await mkdir(root, { recursive: true });
+const assetsDir = fileURLToPath(new URL('../assets/', import.meta.url));
+const svg = await readFile(join(assetsDir, 'icon-mark.svg'));
+await mkdir(assetsDir, { recursive: true });
 
 const mainMark = await sharp(svg).resize(820, 820, { fit: 'contain' }).png().toBuffer();
 await sharp({
@@ -16,7 +18,7 @@ await sharp({
 })
   .composite([{ input: mainMark, gravity: 'centre' }])
   .png()
-  .toFile(new URL('icon.png', root).pathname);
+  .toFile(join(assetsDir, 'icon.png'));
 
 const adaptiveMark = await sharp(svg).resize(680, 680, { fit: 'contain' }).png().toBuffer();
 await sharp({
@@ -29,6 +31,6 @@ await sharp({
 })
   .composite([{ input: adaptiveMark, gravity: 'centre' }])
   .png()
-  .toFile(new URL('adaptive-icon.png', root).pathname);
+  .toFile(join(assetsDir, 'adaptive-icon.png'));
 
 console.log('Generated Teresia launcher icon and Android adaptive foreground.');
